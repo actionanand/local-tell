@@ -38,7 +38,7 @@ val configuredMaxSavedPlaces = configuredLimit("maxSavedPlaces", 200)
 val configuredMaxJourneyPoints = configuredLimit("maxJourneyPoints", 1000)
 // Temporary feature-branch switch: false permits explicit testing of the legacy path.
 val useArDropboxSync = providers.gradleProperty("useArDropboxSync").map(String::toBooleanStrict).orElse(true).get()
-val testDropboxEncryption = providers.gradleProperty("localtellDropboxTestEncryption").map(String::toBooleanStrict).orElse(true).get()
+val testDropboxEncryption = providers.gradleProperty("localtellDropboxTestEncryption").map(String::toBooleanStrict).orElse(false).get()
 val configuredDropboxAppKey = System.getenv("DROPBOX_APP_KEY")?.trim()
     ?.takeIf { it.matches(Regex("[A-Za-z0-9]+")) }
     ?: error("DROPBOX_APP_KEY must be set to the Dropbox App Key before building LocalTell.")

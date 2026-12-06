@@ -96,7 +96,8 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
 
 internal object LibraryDropboxIntegration {
     val enabled: Boolean get() = BuildConfig.USE_AR_DROPBOX_SYNC
-    const val TEST_DIRECTORY = "/localtell-library-test-backups"
+    const val TEST_DIRECTORY = "/localtell-library-plaintext-test-backups"
+    const val ENCRYPTED_TEST_DIRECTORY = "/localtell-library-test-backups"
     private val oldWorks = setOf(
         "dropbox-manual-sync", "dropbox-calendar-alarm", "dropbox-scheduled-sync",
         "dropbox-schedule-recovery", "dropbox-automatic-backup", "dropbox-scheduled-backup",
@@ -109,7 +110,9 @@ internal object LibraryDropboxIntegration {
             appName = "LocalTell",
             appKey = BuildConfig.DROPBOX_APP_KEY,
             enabled = CloudBackupFeature.enabled,
-            managedDirectory = if (debug) TEST_DIRECTORY else DropboxBackupOwnership.MANAGED_DIRECTORY,
+            managedDirectory = if (debug) {
+                if (encryption) ENCRYPTED_TEST_DIRECTORY else TEST_DIRECTORY
+            } else DropboxBackupOwnership.MANAGED_DIRECTORY,
             backupFilePrefix = "LocalTell",
             backupFileExtension = "bklt",
             retentionCount = 3,
@@ -145,12 +148,11 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.dropbox_title), style = MaterialTheme.typography.titleMedium)
             if (BuildConfig.DEBUG) {
-                Text(stringResource(R.string.ar_localtell_test_folder, LibraryDropboxIntegration.TEST_DIRECTORY),
+                Text(stringResource(R.string.ar_localtell_test_folder, LibraryDropboxIntegration.sync.config.managedDirectory),
                     style = MaterialTheme.typography.bodySmall)
             } else {
                 Text(stringResource(R.string.dropbox_location), style = MaterialTheme.typography.bodySmall)
             }
-            Text(stringResource(R.string.dropbox_retention), style = MaterialTheme.typography.bodySmall)
             if (savedCount > AppLimits.current.maxSavedPlaces) {
                 Text(stringResource(R.string.ar_localtell_saved_overflow), color = MaterialTheme.colorScheme.error)
             }
@@ -158,6 +160,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                 DropboxSyncPanel(
                     sync = LibraryDropboxIntegration.sync,
                     activity = activity,
+                    showEnableControl = false,
                     label = { id ->
                         stringResource(when (id) {
                             SyncR.string.ar_dropbox_connect -> R.string.dropbox_connect
@@ -186,6 +189,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                     },
                 )
             }
+            Text(stringResource(R.string.dropbox_retention), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
