@@ -23,6 +23,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Checkout pinned unpublished AR Dropbox Sync library
+        uses: actions/checkout@v7
+        with:
+          repository: actionanand/ar-dropbox-sync
+          ref: d3018dfd0ad5953794a023dd42f1932e8f3fabeb
+          path: .ar-dropbox-sync
+          persist-credentials: false
+
       - name: Load Android SDK configuration
         shell: bash
         run: |
@@ -56,6 +64,7 @@ jobs:
           android --version
           android sdk install \
             "platforms/android-${COMPILE_SDK_VERSION}" \
+            "platforms/android-36" \
             "build-tools/${BUILD_TOOLS_VERSION}" \
             "platform-tools"
 
@@ -63,6 +72,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
+
+      - name: Build unpublished library artifacts locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C .ar-dropbox-sync rev-parse HEAD)" = "d3018dfd0ad5953794a023dd42f1932e8f3fabeb"
+          local_repo="$RUNNER_TEMP/localtell-ar-dropbox-m2"
+          (cd .ar-dropbox-sync && bash gradlew publishToMavenLocal "-Dmaven.repo.local=$local_repo")
+          bash .ar-dropbox-sync/scripts/validate-artifacts.sh "$local_repo"
+          echo "LOCALTELL_DROPBOX_MAVEN_REPO=$local_repo" >> "$GITHUB_ENV"
 
       - name: Validate configuration, lint and unit tests
         env:

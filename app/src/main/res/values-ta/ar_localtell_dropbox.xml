@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ar_localtell_test_folder">சோதனைப் பதிப்பு — தனியான Dropbox கோப்புறை: %1$s</string>
+    <string name="ar_localtell_restore_safety">உள்ளூர்ப் பதிவுகளைப் பாதுகாக்க, காலியான சாதனத்தில் மீட்டமைக்கவும் அல்லது ஏற்கெனவே உள்ள தரவுடன் ஒன்றிணைக்கவும்.</string>
+    <string name="ar_localtell_restore_empty">காலியான சாதனத்தில் மட்டும் மீட்டமை</string>
+    <string name="ar_localtell_saved_overflow">சேமித்த இடங்களின் வரம்பு மீறப்பட்டால், ஒத்திசைப்பதற்கு முன் சேமித்த இடங்களில் சிலவற்றை நீக்கவும். காப்புப்பிரதியின் அளவு அல்லது சேமிப்பகப் பிழையாலும் செயல் தடைப்படலாம்.</string>
+    <string name="ar_localtell_sync_error">Dropbox செயலை முடிக்க முடியவில்லை.</string>
+</resources>

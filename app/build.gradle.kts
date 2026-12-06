@@ -36,6 +36,9 @@ fun configuredLimit(key: String, maximum: Int): Int {
 }
 val configuredMaxSavedPlaces = configuredLimit("maxSavedPlaces", 200)
 val configuredMaxJourneyPoints = configuredLimit("maxJourneyPoints", 1000)
+// Temporary feature-branch switch: false permits explicit testing of the legacy path.
+val useArDropboxSync = providers.gradleProperty("useArDropboxSync").map(String::toBooleanStrict).orElse(true).get()
+val testDropboxEncryption = providers.gradleProperty("localtellDropboxTestEncryption").map(String::toBooleanStrict).orElse(true).get()
 val configuredDropboxAppKey = System.getenv("DROPBOX_APP_KEY")?.trim()
     ?.takeIf { it.matches(Regex("[A-Za-z0-9]+")) }
     ?: error("DROPBOX_APP_KEY must be set to the Dropbox App Key before building LocalTell.")
@@ -57,6 +60,8 @@ android {
         buildConfigField("String", "DATA_MANIFEST_SOURCES_JSON", quoted(JsonOutput.toJson(configuredManifestSources)))
         buildConfigField("Boolean", "ENABLE_TOWER_SURVEY", configuredTowerSurvey.toString())
         buildConfigField("boolean", "ENABLE_CLOUD_BACKUP", configuredCloudBackup.toString())
+        buildConfigField("boolean", "USE_AR_DROPBOX_SYNC", useArDropboxSync.toString())
+        buildConfigField("boolean", "DROPBOX_TEST_ENCRYPTION", testDropboxEncryption.toString())
         buildConfigField("int", "MAX_SAVED_PLACES", configuredMaxSavedPlaces.toString())
         buildConfigField("int", "MAX_JOURNEY_POINTS", configuredMaxJourneyPoints.toString())
         // Public OAuth client identifier only. No Dropbox app secret is used by Android.
@@ -113,6 +118,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
+    // The same coordinates resolve from the composite checkout or the feature CI's local Maven repository.
+    implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.0")
     implementation(libs.dropbox.core)
     implementation(libs.dropbox.android)
     implementation("com.google.android.gms:play-services-location:21.3.0")

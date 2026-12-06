@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ar_localtell_test_folder">Test build — isolated Dropbox folder: %1$s</string>
+    <string name="ar_localtell_restore_safety">To protect local records, restore into an empty device or merge with existing data.</string>
+    <string name="ar_localtell_restore_empty">Restore into empty device only</string>
+    <string name="ar_localtell_saved_overflow">If the Saved Places limit is exceeded, remove places in Saved Places before syncing. The operation may also be blocked by a backup capacity or storage error.</string>
+    <string name="ar_localtell_sync_error">Dropbox operation could not complete.</string>
+</resources>

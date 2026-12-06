@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 /** One-time manual runs and periodic work share one serial worker implementation. */
 internal class DropboxBackupWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = guardCloudBackupWork(
-        enabled = CloudBackupFeature.enabled,
+        enabled = CloudBackupFeature.enabled && !LibraryDropboxIntegration.enabled,
         onDisabled = {
             // Work queued by an earlier build: stop before any credential, network or file access.
             DropboxBackupScheduler.cancel(applicationContext)
@@ -351,6 +351,7 @@ internal class DropboxBackupWorker(context: Context, parameters: WorkerParameter
             fingerprint: String? = null, remoteState: String? = null,
         ) {
             if (!CloudBackupFeature.enabled) return
+            if (LibraryDropboxIntegration.enabled) return
             val session = DropboxBackupSessionStore(context).current() ?: return
             if (session.account != accountHash) return
             val data = workDataOf(

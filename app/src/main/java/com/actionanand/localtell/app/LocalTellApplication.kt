@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.work.*
 import com.actionanand.localtell.app.update.PackUpdateWorker
 import com.actionanand.localtell.app.dropbox.DropboxBackupScheduler
+import com.actionanand.localtell.app.dropbox.LibraryDropboxIntegration
 import java.util.concurrent.TimeUnit
 
 class LocalTellApplication : Application() {
@@ -22,6 +23,11 @@ class LocalTellApplication : Application() {
             ExistingPeriodicWorkPolicy.KEEP,
             request,
         )
-        DropboxBackupScheduler.scheduleConfigured(this)
+        if (LibraryDropboxIntegration.enabled) {
+            DropboxBackupScheduler.cancel(this)
+            LibraryDropboxIntegration.initialize(this)
+        } else {
+            DropboxBackupScheduler.scheduleConfigured(this)
+        }
     }
 }

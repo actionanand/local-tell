@@ -1,6 +1,10 @@
 package com.actionanand.localtell.app.backup
 
 import android.content.Context
+import com.actionanand.ar.dropboxsync.RestoreGuard
+import com.actionanand.ar.dropboxsync.RestoreMode
+import com.actionanand.ar.dropboxsync.SyncError
+import com.actionanand.ar.dropboxsync.SyncException
 import android.database.sqlite.SQLiteDatabase
 import com.actionanand.localtell.app.AppLimits
 import com.actionanand.localtell.app.DataLimits
@@ -118,6 +122,35 @@ class AppBackupRepository(context: Context) {
         transaction(notifyChanges = true, beforeCommit = checkActive) { db, current ->
             checkActive()
             applyMerge(db, current, incoming, allowSavedOverflow)
+        }
+    }
+
+    /**
+     * The library's confirmed restore is checked inside the same attached SQLite transaction.
+     * LocalTell deliberately does not replace nonempty data: merging or keeping local is required.
+     */
+    internal suspend fun applyLibraryRestore(
+        incoming: AppBackupData,
+        mode: RestoreMode,
+        guard: RestoreGuard,
+    ): AppRestorePlan {
+        AppBackupCodec.validate(incoming)
+        var originalFingerprint: String? = null
+        return transaction(notifyChanges = true, beforeCommit = {
+            guard.check(checkNotNull(originalFingerprint))
+        }) { db, current ->
+            val fingerprint = AppBackupCodec.fingerprint(
+                current.copy(journeys = current.journeys.take(AppLimits.current.maxJourneyPoints)),
+            )
+            originalFingerprint = fingerprint
+            guard.check(fingerprint)
+            if (mode == RestoreMode.REPLACE && !current.isEmpty) {
+                throw SyncException(SyncError.INVALID_SELECTION)
+            }
+            if (planAppRestore(current, incoming).saved.total > DataLimits.MAX_SAVED_BOUND) {
+                throw SyncException(SyncError.CAPACITY_OR_ADAPTER)
+            }
+            applyMerge(db, current, incoming, allowSavedOverflow = true)
         }
     }
 

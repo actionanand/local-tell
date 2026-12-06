@@ -19,3 +19,6 @@ keystore.b64.txt
 *.db-shm
 .kotlin/
 release-keystore.jks
+
+# Feature CI checkout of the unpublished Android library
+/.ar-dropbox-sync/

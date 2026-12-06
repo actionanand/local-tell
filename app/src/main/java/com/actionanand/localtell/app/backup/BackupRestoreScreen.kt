@@ -20,6 +20,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.actionanand.localtell.app.AppLimits
 import com.actionanand.localtell.app.R
 import com.actionanand.localtell.app.saved.*
+import com.actionanand.localtell.app.dropbox.LibraryDropboxIntegration
+import com.actionanand.localtell.app.dropbox.LibraryDropboxCard
 import com.actionanand.localtell.app.dropbox.DropboxConnectionStatus
 import com.actionanand.localtell.app.dropbox.DropboxConnectionViewModel
 import com.actionanand.localtell.app.dropbox.DropboxConnectionFailure
@@ -79,7 +81,13 @@ internal fun BackupRestoreScreen(
                 Text(stringResource(R.string.saved_restore_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (BackupScreenSection.CLOUD_BACKUP in sections) {
-                item { DropboxBackupCard(busy = state.busy, onConnectDropbox = onConnectDropbox) }
+                item {
+                    if (LibraryDropboxIntegration.enabled) {
+                        LibraryDropboxCard(busy = state.busy, savedCount = state.savedCount)
+                    } else {
+                        DropboxBackupCard(busy = state.busy, onConnectDropbox = onConnectDropbox)
+                    }
+                }
             }
         }
         SnackbarHost(host, Modifier.align(Alignment.BottomCenter))

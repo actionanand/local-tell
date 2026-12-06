@@ -434,6 +434,10 @@ internal object DropboxBackupScheduler {
     ) = synchronized(lock) {
         val app = context.applicationContext
         val manager = WorkManager.getInstance(app)
+        if (LibraryDropboxIntegration.enabled) {
+            cancel(app)
+            return@synchronized
+        }
         if (!CloudBackupFeature.enabled) {
             cancel(app)
             return@synchronized
@@ -603,7 +607,7 @@ internal object DropboxBackupScheduler {
 /** Runs at (or, when Android defers it, after) a scheduled occurrence; never uploads by itself. */
 internal class DropboxScheduleWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result = guardCloudBackupWork(
-        enabled = CloudBackupFeature.enabled,
+        enabled = CloudBackupFeature.enabled && !LibraryDropboxIntegration.enabled,
         onDisabled = {
             DropboxBackupScheduler.cancel(applicationContext)
             Result.success()
@@ -658,6 +662,7 @@ internal fun scheduleAttempt(
 internal class DropboxScheduleTimeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (!CloudBackupFeature.enabled) return
+        if (LibraryDropboxIntegration.enabled) return
         if (intent.action != Intent.ACTION_TIMEZONE_CHANGED && intent.action != Intent.ACTION_TIME_CHANGED) return
         val pending = goAsync()
         DropboxBackupScheduler.reconcileAsync(context) { pending.finish() }

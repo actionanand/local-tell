@@ -169,6 +169,8 @@ import com.actionanand.localtell.app.dropbox.DropboxConnectionViewModel
 import com.actionanand.localtell.app.dropbox.CloudBackupFeature
 import com.actionanand.localtell.app.dropbox.DropboxBackupScheduler
 import com.actionanand.localtell.app.dropbox.DropboxAuthorization
+import com.actionanand.localtell.app.dropbox.LibraryDropboxIntegration
+import androidx.lifecycle.lifecycleScope
 import com.dropbox.core.DbxRequestConfig
 import com.dropbox.core.android.Auth
 import com.actionanand.localtell.app.journey.JourneyTrackingMode
@@ -241,12 +243,18 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         // Returning to the app is a chance to recover a missed scheduled backup; only local state is read here.
-        if (CloudBackupFeature.enabled) DropboxBackupScheduler.reconcileAsync(applicationContext)
+        if (!LibraryDropboxIntegration.enabled && CloudBackupFeature.enabled) {
+            DropboxBackupScheduler.reconcileAsync(applicationContext)
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (CloudBackupFeature.enabled && dropboxConnectionViewModel.consumeAuthorizationResult()) {
+        if (LibraryDropboxIntegration.enabled) {
+            if (CloudBackupFeature.enabled) lifecycleScope.launch {
+                LibraryDropboxIntegration.sync.finishAuthorization()
+            }
+        } else if (CloudBackupFeature.enabled && dropboxConnectionViewModel.consumeAuthorizationResult()) {
             dropboxConnectionViewModel.completeAuthorization(Auth.getDbxCredential(), Auth.getScope())
         }
         if (::locationEnablement.isInitialized) locationEnablement.onResume()
@@ -306,6 +314,12 @@ class MainActivity : ComponentActivity() {
     }
 
     fun connectDropbox() {
+        if (LibraryDropboxIntegration.enabled) {
+            if (CloudBackupFeature.enabled) lifecycleScope.launch {
+                LibraryDropboxIntegration.sync.connect(this@MainActivity)
+            }
+            return
+        }
         if (!CloudBackupFeature.enabled || !dropboxConnectionViewModel.beginAuthorization()) return
         try {
             Auth.startOAuth2PKCE(

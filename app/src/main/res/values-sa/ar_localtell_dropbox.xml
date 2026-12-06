@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ar_localtell_test_folder">परीक्षणसंस्करणम् — पृथक् Dropbox सञ्चयस्थानम्: %1$s</string>
+    <string name="ar_localtell_restore_safety">स्थानीयाभिलेखानां रक्षणाय रिक्ते उपकरणे पुनःस्थापयतु अथवा विद्यमानेन दत्तांशेन संयोजयतु।</string>
+    <string name="ar_localtell_restore_empty">रिक्ते उपकरणे एव पुनःस्थापनम्</string>
+    <string name="ar_localtell_saved_overflow">सञ्चितस्थानानां सीमा अतिक्रान्ता चेत् समन्वयनात् पूर्वं कानिचित् स्थानानि निष्कासयतु। प्रतिलिपेः आकारः अथवा सञ्चयदोषः अपि कार्यं निरोद्धुं शक्नोति।</string>
+    <string name="ar_localtell_sync_error">Dropbox कार्यं सम्पूर्णं कर्तुं न शक्यते।</string>
+</resources>
