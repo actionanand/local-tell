@@ -79,8 +79,12 @@ jobs:
           set -euo pipefail
           test "$(git -C .ar-dropbox-sync rev-parse HEAD)" = "d3018dfd0ad5953794a023dd42f1932e8f3fabeb"
           local_repo="$RUNNER_TEMP/localtell-ar-dropbox-m2"
-          (cd .ar-dropbox-sync && bash gradlew publishToMavenLocal "-Dmaven.repo.local=$local_repo")
-          bash .ar-dropbox-sync/scripts/validate-artifacts.sh "$local_repo"
+          # Both Gradle and the artifact validator must run from the library root.
+          (
+            cd .ar-dropbox-sync
+            bash gradlew publishToMavenLocal "-Dmaven.repo.local=$local_repo"
+            bash scripts/validate-artifacts.sh "$local_repo"
+          )
           echo "LOCALTELL_DROPBOX_MAVEN_REPO=$local_repo" >> "$GITHUB_ENV"
 
       - name: Validate configuration, lint and unit tests
