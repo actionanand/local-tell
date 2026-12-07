@@ -255,6 +255,35 @@ class DropboxBackupStorageTest {
         }
     }
 
+    @Test fun queuedPreferenceCallbacksCannotOverwriteSelectedAccount() = runBlocking {
+        fixture { context, _, _ ->
+            val first = "a".repeat(64)
+            val second = "b".repeat(64)
+            val store = DropboxBackupStateStore(context)
+            try {
+                store.markConflict(first, "/first.bklt", "first", restore = true)
+                store.markConflict(second, "/second.bklt", "second")
+                repeat(100) {
+                    store.selectAccount(first)
+                    store.markFailure(first, DropboxBackupStatus.OFFLINE, DropboxBackupError.NETWORK)
+                    store.selectAccount(second)
+                    val selected = store.state.value
+                    assertEquals("second", selected.conflictFingerprint)
+                    assertEquals(DropboxReviewDialog.CONFLICT, selected.reviewDialog)
+                    store.selectAccount(first)
+                    val restored = store.state.value
+                    assertEquals("first", restored.conflictFingerprint)
+                    assertEquals(DropboxReviewDialog.RESTORE, restored.reviewDialog)
+                }
+                InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+                assertEquals("first", store.state.value.conflictFingerprint)
+                assertEquals(DropboxReviewDialog.RESTORE, store.state.value.reviewDialog)
+            } finally {
+                store.close()
+            }
+        }
+    }
+
     @Test fun restoreOfferSurvivesFailureAndIsClearedByMergeOrSuccess() = runBlocking {
         fixture { context, _, _ ->
             val account = "e".repeat(64)

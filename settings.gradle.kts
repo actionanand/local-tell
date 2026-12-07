@@ -13,9 +13,9 @@ dependencyResolutionManagement {
         mavenCentral()
         // Feature CI installs the pinned unpublished AARs into a job-local Maven repository.
         providers.environmentVariable("LOCALTELL_DROPBOX_MAVEN_REPO").orNull?.let { localRepo ->
-            maven {
-                url = uri(localRepo)
-                content { includeGroup("io.github.actionanand.ar") }
+            exclusiveContent {
+                forRepository { maven { url = uri(localRepo) } }
+                filter { includeGroup("io.github.actionanand.ar") }
             }
         }
     }

@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: actionanand/ar-dropbox-sync
-          ref: 02ff4c3a05e7d3d4babb30801115b9865e715b86
+          ref: 681fd6850cedac2b6f3972001e71bbee1a834189
           path: .ar-dropbox-sync
           persist-credentials: false
 
@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C .ar-dropbox-sync rev-parse HEAD)" = "02ff4c3a05e7d3d4babb30801115b9865e715b86"
+          test "$(git -C .ar-dropbox-sync rev-parse HEAD)" = "681fd6850cedac2b6f3972001e71bbee1a834189"
           local_repo="$RUNNER_TEMP/localtell-ar-dropbox-m2"
           # Both Gradle and the artifact validator must run from the library root.
           (
@@ -155,6 +155,17 @@ jobs:
           name: local-tell-${{ steps.debug_apk.outputs.version }}-debug-${{ github.run_id }}-${{ github.run_attempt }}
           path: app/build/outputs/feature-debug-artifact/${{ steps.debug_apk.outputs.name }}
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android instrumentation reports on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: localtell-instrumentation-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            app/build/outputs/androidTest-results/**
+            app/build/reports/androidTests/**
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload unit-test reports on failure

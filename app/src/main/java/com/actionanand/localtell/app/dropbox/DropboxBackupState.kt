@@ -87,12 +87,16 @@ internal enum class DropboxReviewDialog { RESTORE, CONFLICT }
 /** Persisted, account-scoped sync metadata. Tokens and backup contents are never stored here. */
 internal class DropboxBackupStateStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+    // Serialize preference callbacks and account selection to prevent stale state publication.
+    private val selectionLock = Any()
     private var accountHash: String? = null
     private val mutableState = MutableStateFlow(readState(null))
     val state: StateFlow<DropboxBackupUiState> = mutableState
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == FREQUENCY || key == WEEKLY_DAY || key == SCHEDULE_SINCE || key?.startsWith(ACCOUNT_PREFIX) == true) {
-            mutableState.value = readState(accountHash)
+            synchronized(selectionLock) {
+                mutableState.value = readState(accountHash)
+            }
         }
     }
 
@@ -100,7 +104,7 @@ internal class DropboxBackupStateStore(context: Context) {
         preferences.registerOnSharedPreferenceChangeListener(listener)
     }
 
-    fun selectAccount(hash: String?) {
+    fun selectAccount(hash: String?) = synchronized(selectionLock) {
         accountHash = hash
         mutableState.value = readState(hash)
     }
