@@ -117,7 +117,6 @@ internal object LibraryDropboxIntegration {
             appName = "LocalTell",
             appFolderName = "LocalTell",
             defaultLanguage = DropboxLanguage.ENGLISH,
-            allowFallbackLanguageSelection = true,
             appKey = BuildConfig.DROPBOX_APP_KEY,
             enabled = CloudBackupFeature.enabled,
             managedDirectory = if (debug && encryption) ENCRYPTED_TEST_DIRECTORY
