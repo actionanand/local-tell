@@ -1,6 +1,6 @@
 # AR Dropbox Sync feature integration
 
-This experimental LocalTell Android branch consumes the unpublished library at `5143c36df2deedd0bad8c08dd00bd11527f205df`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
+This experimental LocalTell Android branch consumes the unpublished library at `4a6d65ce861db9797354e8113ddd279b8dd7bb19`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
 
 Local development: clone `actionanand/ar-dropbox-sync` alongside LocalTell, checkout the pinned commit, and use the normal LocalTell Android build (with its existing DROPBOX_APP_KEY environment variable). Alternatively set LOCALTELL_DROPBOX_SYNC_SOURCE to the source checkout. Set LOCALTELL_DROPBOX_MAVEN_REPO to an explicitly populated local Maven repository to test compiled artifacts instead. External dependencies still require normal Gradle repository access.
 
@@ -33,3 +33,5 @@ The library now includes complete English, Tamil and Sanskrit UI resources and f
 Unsupported primary host languages use English by default, even when another supported language appears later in the system locale list. LocalTell explicitly configures `defaultLanguage = DropboxLanguage.ENGLISH`. There is no separate Dropbox language picker or user preference: the library follows the host language automatically. Adapter previews and custom errors resolve through the same scoped resource locale.
 
 Uses the standard Material Sync icon; Save is the rightmost action in settings/time/password dialogs. Backup-list cards show date, AM/PM time and size. Automatic restore prompts are limited to empty local data and claimed once per cloud revision in the connected session; nonempty conflicts remain reviewable through explicit sync. Activity recreation and language changes do not reopen dismissed restore tickets.
+
+Retention validation: LocalTell now opts in to managed-directory retention with count 3, including debug APKs. Only validated matching backups in the dedicated managed subfolder are eligible; manual exports outside it remain untouched. A successful Sync now (including an up-to-date sync) triggers cleanup after validating the three newest retained snapshots. A valid matching manual file copied inside this reserved subfolder is eligible for deletion. Debug retention is no longer disabled; this supersedes earlier test-phase notes.

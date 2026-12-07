@@ -23,6 +23,7 @@ import com.actionanand.ar.dropboxsync.DropboxUiLocale
 import com.actionanand.ar.dropboxsync.DropboxSyncConfig
 import com.actionanand.ar.dropboxsync.LegacyCredentialMapping
 import com.actionanand.ar.dropboxsync.LegacyStorageMapping
+import com.actionanand.ar.dropboxsync.RetentionScope
 import com.actionanand.ar.dropboxsync.RestoreGuard
 import com.actionanand.ar.dropboxsync.RestoreMode
 import com.actionanand.ar.dropboxsync.RestorePreview
@@ -121,8 +122,9 @@ internal object LibraryDropboxIntegration {
             enabled = CloudBackupFeature.enabled,
             managedDirectory = if (debug && encryption) ENCRYPTED_TEST_DIRECTORY
                 else DropboxBackupOwnership.MANAGED_DIRECTORY,
-            // Shared production dataset testing must never delete existing cloud files.
-            retentionEnabled = !debug,
+            // The managed folder is reserved for automatic backups across installs.
+            retentionEnabled = true,
+            retentionScope = RetentionScope.MANAGED_DIRECTORY,
             backupFilePrefix = "LocalTell",
             backupFileExtension = "bklt",
             retentionCount = 3,
