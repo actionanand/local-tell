@@ -18,6 +18,8 @@ import com.actionanand.ar.dropboxsync.BackupDataAdapter
 import com.actionanand.ar.dropboxsync.BackupFrequency
 import com.actionanand.ar.dropboxsync.BackupSchedule
 import com.actionanand.ar.dropboxsync.DropboxSync
+import com.actionanand.ar.dropboxsync.DropboxLanguage
+import com.actionanand.ar.dropboxsync.DropboxUiLocale
 import com.actionanand.ar.dropboxsync.DropboxSyncConfig
 import com.actionanand.ar.dropboxsync.LegacyCredentialMapping
 import com.actionanand.ar.dropboxsync.LegacyStorageMapping
@@ -52,6 +54,10 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
         SavedPlacesChanges.version, JourneyHistoryChanges.version,
     ) { _, _ -> Unit }
 
+    private fun localizedString(id: Int, vararg args: Any): String =
+        DropboxUiLocale.localizedContext(AppLanguageManager.localizedContext(context),
+            LibraryDropboxIntegration.config()).getString(id, *args)
+
     override suspend fun snapshot(): AppBackupData = repository.snapshot()
     override fun encode(data: AppBackupData): ByteArray {
         // Keep the original overflow safety rule for uploads. Incoming backups can still be reviewed.
@@ -73,11 +79,11 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
         return RestorePreview(
             summary = "",
             details = listOf(
-                AppLanguageManager.getString(context, R.string.backup_preview_saved, incoming.savedPlaces.size,
+                localizedString(R.string.backup_preview_saved, incoming.savedPlaces.size,
                     plan.saved.duplicates, plan.saved.added, plan.saved.total, AppLimits.current.maxSavedPlaces),
-                AppLanguageManager.getString(context, R.string.backup_preview_journey, incoming.journeys.size,
+                localizedString(R.string.backup_preview_journey, incoming.journeys.size,
                     plan.journey.duplicates, plan.journey.additions.size, plan.journey.removed, plan.journey.total, AppLimits.current.maxJourneyPoints),
-                AppLanguageManager.getString(context, R.string.ar_localtell_restore_safety),
+                localizedString(R.string.ar_localtell_restore_safety),
             ),
             canMerge = plan.saved.total <= DataLimits.MAX_SAVED_BOUND,
             canReplace = current.isEmpty && plan.saved.total <= DataLimits.MAX_SAVED_BOUND,
@@ -88,9 +94,9 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
         val plan = repository.applyLibraryRestore(incoming, mode, guard)
         return RestoreReport(
             changed = plan.saved.added > 0 || plan.journey.insertions.isNotEmpty() || plan.journey.removed > 0,
-            summary = AppLanguageManager.getString(context, R.string.backup_preview_saved, incoming.savedPlaces.size,
+            summary = localizedString(R.string.backup_preview_saved, incoming.savedPlaces.size,
                 plan.saved.duplicates, plan.saved.added, plan.saved.total, AppLimits.current.maxSavedPlaces) +
-                "\n" + AppLanguageManager.getString(context, R.string.backup_preview_journey, incoming.journeys.size,
+                "\n" + localizedString(R.string.backup_preview_journey, incoming.journeys.size,
                 plan.journey.duplicates, plan.journey.additions.size, plan.journey.removed, plan.journey.total, AppLimits.current.maxJourneyPoints),
         )
     }
@@ -110,6 +116,8 @@ internal object LibraryDropboxIntegration {
         DropboxSyncConfig(
             appName = "LocalTell",
             appFolderName = "LocalTell",
+            defaultLanguage = DropboxLanguage.ENGLISH,
+            allowFallbackLanguageSelection = true,
             appKey = BuildConfig.DROPBOX_APP_KEY,
             enabled = CloudBackupFeature.enabled,
             managedDirectory = if (debug && encryption) ENCRYPTED_TEST_DIRECTORY
@@ -189,7 +197,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                             SyncError.PERMISSION -> R.string.dropbox_error_permission
                             SyncError.QUOTA -> R.string.dropbox_error_quota
                             else -> null
-                        }?.let { AppLanguageManager.getString(activity, it) }
+                        }?.let { DropboxUiLocale.localizedContext(activity, LibraryDropboxIntegration.sync.config).getString(it) }
                     },
                 )
             }

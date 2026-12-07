@@ -1,6 +1,6 @@
 # AR Dropbox Sync feature integration
 
-This experimental LocalTell Android branch consumes the unpublished library at `fed43ffea51e09a34c434845ca5a5d1f4ed6e736`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
+This experimental LocalTell Android branch consumes the unpublished library at `d21f8cdcb69c9a09d4ff13edd737738c1c914371`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
 
 Local development: clone `actionanand/ar-dropbox-sync` alongside LocalTell, checkout the pinned commit, and use the normal LocalTell Android build (with its existing DROPBOX_APP_KEY environment variable). Alternatively set LOCALTELL_DROPBOX_SYNC_SOURCE to the source checkout. Set LOCALTELL_DROPBOX_MAVEN_REPO to an explicitly populated local Maven repository to test compiled artifacts instead. External dependencies still require normal Gradle repository access.
 
@@ -29,3 +29,5 @@ Empty-device restore now presents a popup automatically, with a compact review a
 The Daily and Weekly trailing sync icons now invoke Sync now, like LocalTell master. Weekly weekday selection uses accessible, locale-ordered horizontal chips with theme-colored selection inline and in the schedule/network dialog. The existing schedule button opens configuration separately. The two-action schedule and time dialogs place Cancel on the right.
 
 The library now includes complete English, Tamil and Sanskrit UI resources and follows LocalTell's selected locale. Device default follows Android resource selection. Host-specific restore previews use AppLanguageManager; other typed errors fall back to the library translations. See AR Dropbox Sync documentation/LOCALIZATION.md for extending languages.
+
+Unsupported primary host languages use English by default, even when another supported language appears later in the system locale list. The Dropbox language action allows a persisted fallback choice only for unsupported host languages. LocalTell explicitly configures `defaultLanguage = DropboxLanguage.ENGLISH` and `allowFallbackLanguageSelection = true`. Adapter previews and custom errors resolve through the same scoped resource locale.
