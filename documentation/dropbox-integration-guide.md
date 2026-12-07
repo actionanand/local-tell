@@ -1,4 +1,6 @@
-# Dropbox Connection & Backup Synchronization — Reusable Android Integration Guide
+# Dropbox Connection & Backup Synchronization — Historical LocalTell engineering reference
+
+> Current library integration: [AR Dropbox Sync in LocalTell](ar-dropbox-sync-feature-integration.md). This document records the earlier implementation and is not the current library configuration reference. For reusable public instructions see [AR Dropbox Sync](https://github.com/actionanand/ar-dropbox-sync).
 
 > **Purpose:** A practical, app-agnostic engineering playbook for adding a trustworthy Dropbox connection, manual/automatic backups, and safe synchronization to Android applications.
 >

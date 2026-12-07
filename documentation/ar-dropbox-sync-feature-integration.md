@@ -1,37 +1,65 @@
-# AR Dropbox Sync feature integration
+# AR Dropbox Sync in LocalTell
 
-This experimental LocalTell Android branch consumes the unpublished library at `4a6d65ce861db9797354e8113ddd279b8dd7bb19`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
+LocalTell consumes the reusable [AR Dropbox Sync](https://github.com/actionanand/ar-dropbox-sync) Android library. This document covers only LocalTell-specific integration. For generic library setup, supported configuration and APIs, refer to the library README and its documentation.
 
-Local development: clone `actionanand/ar-dropbox-sync` alongside LocalTell, checkout the pinned commit, and use the normal LocalTell Android build (with its existing DROPBOX_APP_KEY environment variable). Alternatively set LOCALTELL_DROPBOX_SYNC_SOURCE to the source checkout. Set LOCALTELL_DROPBOX_MAVEN_REPO to an explicitly populated local Maven repository to test compiled artifacts instead. External dependencies still require normal Gradle repository access.
+## Current dependency and build
 
-The library owns authorization, secure credentials, transport, password protection, conflict checking and scheduling. LocalTell owns the existing .bklt schema, logical fingerprint, saved-place and journey SQLite transactions, and local export/import UI. The old implementation remains compiled for reference and explicit legacy comparison with `-PuseArDropboxSync=false`; its worker and scheduler entry points are gated off when the library is enabled. Never switch engines on the same active installation casually: they have separate journals and credentials.
+The feature branch uses the unpublished, pinned library commit `02ff4c3a05e7d3d4babb30801115b9865e715b86` (version 1.0.0). Feature CI checks out that revision, stages its four artifacts in a job-local Maven repository, validates them and builds the Android APK. Registry publication is not required for this feature build.
 
-## Debug APK safety
+For WSL2/Linux local development, clone the public library beside LocalTell:
 
-- Existing feature workflow debug application ID suffix is unchanged. The default plaintext debug build uses the existing `/localtell-managed-backups` directory in the Dropbox App Folder, matching production. It can review and restore existing backups; uploads are append-only and retention deletion is disabled for debug builds. Use a test Dropbox account if possible. The existing app key and SDK manifest callback are unchanged. Debug starts with frequency OFF on first use of the dataset and password management disabled, matching LocalTell's plaintext backup contract. Select Manual or Daily/Weekly explicitly. Authorization can persist from earlier debug builds, but this folder has its own library journal.
-- Release retention is three verified owned backups; debug retention deletion is disabled for safety. Optional encrypted testing requires `-PlocaltellDropboxTestEncryption=true` and uses the original separate `/localtell-library-test-backups` dataset. Previously configured passwords and encrypted backups are preserved there.
-- Replacement is deliberately allowed only when the host database is empty. Use Merge for nonempty data or Keep local for conflicts. The transaction rechecks the fingerprint before writing and before committing. Over-limit saved places are preserved; trim manually before uploads.
-- The existing release configuration uses the original folder, app key, plaintext mode, filename prefix, 12 MiB limit and 2 AM scheduling. It maps legacy credentials, settings and ownership using the library migration API. It is **not** approved for deployment until an in-place signed upgrade is tested, including pending legacy receipts, migration and old work cancellation.
-- A GitHub-hosted debug APK may not update an existing debug APK signed with a different debug keystore. Do not uninstall an app containing real data to work around a signing mismatch; export local data first and test on a separate device/profile.
+```sh
+git clone https://github.com/actionanand/ar-dropbox-sync.git
+cd ar-dropbox-sync
+git checkout 02ff4c3a05e7d3d4babb30801115b9865e715b86
+cd ../local-tell
+export DROPBOX_APP_KEY=YOUR_EXISTING_PUBLIC_APP_KEY
+gradle :app:assembleDebug
+```
 
-## Manual verification
+Alternatively set LOCALTELL_DROPBOX_SYNC_SOURCE to the library checkout path, or LOCALTELL_DROPBOX_MAVEN_REPO to a populated local Maven repository. Keep the original Dropbox app registration and callback. Do not add a Dropbox App Secret.
 
-From Settings > Backup & Restore, connect Dropbox; select Manual; back up synthetic saved places and journey records without a password; review and merge or restore into an empty device; verify retention, network restrictions, daily/weekly scheduling, restart, conflicts on two devices and disconnect/reconnect. Password workflows belong to the separately opted-in encrypted test configuration. Verify local export/share/restore remain unchanged.
+After public release and anonymous consumption verification, change LocalTell's build to resolve the published dependency normally from Maven Central (or JitPack, not both). Remove the mandatory sibling checkout and feature CI unpublished staging for normal release builds. Do not merge this source-only integration into main-android before that dependency path is ready.
 
-The new library UI uses its resource labels, with existing LocalTell translations reused for common controls and the safety labels localized in English, Tamil and Sanskrit. Remaining library-only controls currently use the library's English resources. Keep this branch out of production until live tests, localization polish, rollback strategy and signed migration are reviewed.
+## LocalTell configuration
 
-No version bump, publishing, data-repository changes or production deployment is part of this integration.
+Source: app/src/main/java/com/actionanand/localtell/app/dropbox/LibraryDropboxIntegration.kt.
 
-The host explicitly supplies `appFolderName = "LocalTell"`, `managedDirectory = "/localtell-managed-backups"` for plaintext backups, and `retentionCount = 3`. The app key, not the display folder name, controls Dropbox authorization. The new library defaults to unlimited retention if the count is omitted, zero or negative; count one uses a revision-conditional fixed filename. LocalTell retains its explicit count of three, with deletion disabled in debug until live integration testing succeeds. Existing unowned backups are preserved.
+| Setting | Value |
+| --- | --- |
+| appName / appFolderName | LocalTell |
+| appKey | Existing DROPBOX_APP_KEY |
+| enabled | Existing app-config.json enableCloudBackup flag |
+| managedDirectory | /localtell-managed-backups |
+| backupFilePrefix / extension | LocalTell / bklt |
+| retentionCount | 3 |
+| retentionEnabled | true, including debug |
+| retentionScope | MANAGED_DIRECTORY |
+| maxBackupBytes | AppBackupCodec.MAX_BYTES (12 MiB); encrypted test adds 57 bytes |
+| passwordProtectionEnabled | false for ordinary builds |
+| initialSchedule | OFF, 2:00 AM local, Sunday, connected network |
+| storageNamespace | localtell |
+| defaultLanguage | ENGLISH |
 
-Empty-device restore now presents a popup automatically, with a compact review and safe mode choices. Errors no longer append internal enum names. The feature workflow executes the isolated SQLite backup instrumentation suite, including the two-place/two-journey empty-device restore regression. Debug retention remains disabled.
+Optional debug encryption (`-PlocaltellDropboxTestEncryption=true`) selects /localtell-library-test-backups and enables password protection. That is a separate dataset. Use synthetic data and a separate Dropbox test account where possible.
 
-The Daily and Weekly trailing sync icons now invoke Sync now, like LocalTell master. Weekly weekday selection uses accessible, locale-ordered horizontal chips with theme-colored selection inline and in the schedule/network dialog. The existing schedule button opens configuration separately. The two-action schedule and time dialogs place Cancel on the right.
+The managed folder is reserved for automatic snapshots. Successful sync, including already-current sync, verifies the retained backups and prunes older eligible snapshots. A valid matching manual backup copied into that folder may be removed. Store manual exports outside the managed folder. Invalid or differently encrypted backups can remain beyond three. Read-only checks, navigation and language changes do not delete backups.
 
-The library now includes complete English, Tamil and Sanskrit UI resources and follows LocalTell's selected locale. Device default follows Android resource selection. Host-specific restore previews use AppLanguageManager; other typed errors fall back to the library translations. See AR Dropbox Sync documentation/LOCALIZATION.md for extending languages.
+The library handles Dropbox authorization, transport, scheduling and snapshot comparison. LocalTell owns .bklt encoding, logical fingerprint, domain validation and transactional SQLite restoration. The local import/export/share feature is independent. Nonempty LocalTell datasets allow merge rather than destructive replacement. Saved-place overflow is preserved within hard bounds; trim before subsequent uploads where required.
 
-Unsupported primary host languages use English by default, even when another supported language appears later in the system locale list. LocalTell explicitly configures `defaultLanguage = DropboxLanguage.ENGLISH`. There is no separate Dropbox language picker or user preference: the library follows the host language automatically. Adapter previews and custom errors resolve through the same scoped resource locale.
+## UI and localization
 
-Uses the standard Material Sync icon; Save is the rightmost action in settings/time/password dialogs. Backup-list cards show date, AM/PM time and size. Automatic restore prompts are limited to empty local data and claimed once per cloud revision in the connected session; nonempty conflicts remain reviewable through explicit sync. Activity recreation and language changes do not reopen dismissed restore tickets.
+The shared Material panel inherits LocalTell's theme and active locale. English, Tamil and Sanskrit are included, with English for unsupported primary languages. No independent Dropbox language setting exists. Host-generated previews use LocalTell's locale manager and the library's effective resource context. Save is rightmost in settings dialogs; weekday chips use the theme; list cards show date, AM/PM time and size. Empty-device restore is offered once per connected session/revision. Nonempty conflicts require explicit review; language changes do not re-open dismissed tickets.
 
-Retention validation: LocalTell now opts in to managed-directory retention with count 3, including debug APKs. Only validated matching backups in the dedicated managed subfolder are eligible; manual exports outside it remain untouched. A successful Sync now (including an up-to-date sync) triggers cleanup after validating the three newest retained snapshots. A valid matching manual file copied inside this reserved subfolder is eligible for deletion. Debug retention is no longer disabled; this supersedes earlier test-phase notes.
+## Migration and rollout
+
+See [LocalTell migration](ar-dropbox-sync-migration.md). The release path maps legacy credentials, settings, ownership and obsolete workers. Debug builds do not exercise real signed production migration. Old implementation remains available for explicit comparison via -PuseArDropboxSync=false; do not run both engines concurrently or casually switch engines on an active dataset.
+
+Before rollout:
+- Verify CI on the exact library and app commit and install the feature APK.
+- Test empty-device restore, nonempty merge, no-op sync, all three networks, scheduling, locale switches, disconnect/reconnect and local export.
+- Verify actual Dropbox retention with five or more synthetic managed backups and a manual file outside the folder.
+- Test an in-place signed upgrade and legacy key/work cancellation. Do not uninstall real data to work around debug signing mismatch.
+- Verify anonymous published dependency resolution and update production Gradle settings before merging to main-android.
+
+No app version bump or production rollout is implied by a feature build.

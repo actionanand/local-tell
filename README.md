@@ -12,7 +12,11 @@ On-device location
                approximate locality name
 ```
 
-Internet is used only to download/update offline data packs from a configurable GitHub Releases manifest.
+Locality resolution runs offline. Internet is used for pack downloads, announcements and optional user-authorized Dropbox backups.
+
+## Backup and restore
+
+Local and optional Dropbox backup support is documented in [App backup](documentation/app-backup.md) and [AR Dropbox Sync integration](documentation/ar-dropbox-sync-feature-integration.md). The shared Android library is developed separately at [AR Dropbox Sync](https://github.com/actionanand/ar-dropbox-sync).
 
 ## Android stack
 
@@ -139,7 +143,7 @@ Upload the **contents** of `keystore.b64.txt` as `KEYSTORE_BASE64`, then securel
 
 `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` are requested together because Android 12+ requires that pairing for a precise-location request; fine access is required because Android classifies Cell IDs as location-sensitive data. LocalTell itself does **not** call GPS/GNSS location APIs. Some devices also require the system-wide Android Location switch to be enabled before `TelephonyManager` returns cell identities.
 
-`INTERNET` is used only for the offline-pack manifest/download. `FOREGROUND_SERVICE_LOCATION` is used only when the user explicitly starts Journey mode.
+`INTERNET` supports offline-pack downloads, announcements and optional Dropbox backup. `FOREGROUND_SERVICE_LOCATION` is used only when the user explicitly starts Journey mode.
 
 ## Offline data pack format
 
