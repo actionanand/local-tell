@@ -37,7 +37,7 @@ class DropboxBackupResourcesTest {
             val localized = strings(directory)
             assertTrue(localized.getValue("dropbox_location").contains("Apps / LocalTell / localtell-managed-backups"))
             assertTrue(localized.getValue("dropbox_location")
-                .endsWith(DropboxBackupOwnership.MANAGED_DIRECTORY.removePrefix("/")))
+                .endsWith(LibraryDropboxIntegration.MANAGED_DIRECTORY.removePrefix("/")))
             // The folder-help toggle and its Apps / AR Apps paragraph were removed from the Dropbox card.
             for (removed in listOf("dropbox_folder_scope", "dropbox_folder_help", "dropbox_hide_help")) {
                 assertFalse("$removed must stay removed in $directory", localized.containsKey(removed))
@@ -70,20 +70,9 @@ class DropboxBackupResourcesTest {
         assertEquals("Restore backup", strings("values").getValue("dropbox_restore_backup"))
     }
 
-    @Test fun dropboxReviewDialogsKeepActionsCompactAndVisible() {
+    @Test fun backupScreenDelegatesCloudUiToLibrary() {
         val source = File("src/main/java/com/actionanand/localtell/app/backup/BackupRestoreScreen.kt").readText()
-        val start = source.indexOf("val reviewDialog = backupState.reviewDialog")
-        assertTrue(start >= 0)
-        val dialogs = source.substring(start, source.indexOf("fun DropboxBackupFrequency.labelRes"))
-        for (forbidden in listOf("weight(", "SpaceBetween", "Modifier.height(", ".height(", "heightIn(", "Spacer(")) {
-            assertFalse("$forbidden must not be used in the Dropbox review dialogs", dialogs.contains(forbidden))
-        }
-        assertEquals(2, Regex("verticalScroll\\(rememberScrollState\\(\\)\\)").findAll(dialogs).count())
-        val conflict = dialogs.substring(dialogs.indexOf("DropboxReviewDialog.CONFLICT"))
-        // All three conflict actions, Cancel included, live in one 8 dp stack and nothing is left in dismissButton.
-        assertFalse(conflict.contains("dismissButton"))
-        val stack = conflict.substring(conflict.indexOf("Arrangement.spacedBy(8.dp)"))
-        assertEquals(3, Regex("TextButton\\(").findAll(stack).count())
-        assertTrue(stack.contains("R.string.cancel"))
+        assertTrue(source.contains("LibraryDropboxCard(busy = state.busy, savedCount = state.savedCount)"))
+        assertFalse(source.contains("private fun DropboxBackupCard"))
     }
 }

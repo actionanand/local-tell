@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.work.WorkManager
 import com.actionanand.ar.dropboxsync.BackupDataAdapter
 import com.actionanand.ar.dropboxsync.BackupFrequency
 import com.actionanand.ar.dropboxsync.BackupSchedule
@@ -104,7 +105,7 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
 }
 
 internal object LibraryDropboxIntegration {
-    val enabled: Boolean get() = BuildConfig.USE_AR_DROPBOX_SYNC
+    const val MANAGED_DIRECTORY = "/localtell-managed-backups"
     const val ENCRYPTED_TEST_DIRECTORY = "/localtell-library-test-backups"
     private val oldWorks = setOf(
         "dropbox-manual-sync", "dropbox-calendar-alarm", "dropbox-scheduled-sync",
@@ -121,7 +122,7 @@ internal object LibraryDropboxIntegration {
             appKey = BuildConfig.DROPBOX_APP_KEY,
             enabled = CloudBackupFeature.enabled,
             managedDirectory = if (debug && encryption) ENCRYPTED_TEST_DIRECTORY
-                else DropboxBackupOwnership.MANAGED_DIRECTORY,
+                else MANAGED_DIRECTORY,
             // The managed folder is reserved for automatic backups across installs.
             retentionEnabled = true,
             retentionScope = RetentionScope.MANAGED_DIRECTORY,
@@ -136,6 +137,10 @@ internal object LibraryDropboxIntegration {
         )
 
     fun initialize(application: Application) {
+        // Retire old WorkManager jobs even in debug or when cloud backup is disabled.
+        // Compatibility workers never perform network or database operations.
+        val manager = WorkManager.getInstance(application)
+        oldWorks.forEach { manager.cancelUniqueWork(it) }
         // Debug APKs must not write encrypted test data into the production backup directory.
         // Real in-place migration is limited to the original release application sandbox/signature.
         val legacy = if (BuildConfig.DEBUG) null else LegacyStorageMapping(

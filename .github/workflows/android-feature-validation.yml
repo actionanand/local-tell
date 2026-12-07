@@ -23,14 +23,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Checkout pinned unpublished AR Dropbox Sync library
-        uses: actions/checkout@v7
-        with:
-          repository: actionanand/ar-dropbox-sync
-          ref: 681fd6850cedac2b6f3972001e71bbee1a834189
-          path: .ar-dropbox-sync
-          persist-credentials: false
-
       - name: Load Android SDK configuration
         shell: bash
         run: |
@@ -64,7 +56,6 @@ jobs:
           android --version
           android sdk install \
             "platforms/android-${COMPILE_SDK_VERSION}" \
-            "platforms/android-36" \
             "build-tools/${BUILD_TOOLS_VERSION}" \
             "platform-tools"
 
@@ -73,19 +64,18 @@ jobs:
         with:
           gradle-version: '9.5.0'
 
-      - name: Build unpublished library artifacts locally
+      - name: Verify public Maven Central dependency metadata
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C .ar-dropbox-sync rev-parse HEAD)" = "681fd6850cedac2b6f3972001e71bbee1a834189"
-          local_repo="$RUNNER_TEMP/localtell-ar-dropbox-m2"
-          # Both Gradle and the artifact validator must run from the library root.
-          (
-            cd .ar-dropbox-sync
-            bash gradlew publishToMavenLocal "-Dmaven.repo.local=$local_repo"
-            bash scripts/validate-artifacts.sh "$local_repo"
-          )
-          echo "LOCALTELL_DROPBOX_MAVEN_REPO=$local_repo" >> "$GITHUB_ENV"
+          version="$(sed -n 's/.*implementation("io.github.actionanand.ar:dropbox-sync-compose:\([^"]*\)").*/\1/p' app/build.gradle.kts)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          for module in dropbox-sync-compose dropbox-sync sync-core sync-crypto; do
+            curl --fail --silent --show-error --location --retry 3 --max-time 60 \
+              "https://repo.maven.apache.org/maven2/io/github/actionanand/ar/$module/$version/$module-$version.pom" \
+              --output "$RUNNER_TEMP/$module.pom"
+            test -s "$RUNNER_TEMP/$module.pom"
+          done
 
       - name: Validate configuration, lint and unit tests
         env:

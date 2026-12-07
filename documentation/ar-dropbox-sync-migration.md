@@ -31,6 +31,6 @@ The former `localtell_dropbox_session` stores account, credential tag and genera
 
 Legacy pending receipts use a different remote-state token. Resolve them in the old app, or omit the ownership mapping and preserve those snapshots as unowned. Invalid legacy ownership data blocks the mapped migration. Verify an actual upgraded installation, including old key access, account connection, recent snapshots, trusted ownership and disabled cloud settings, before rolling it out.
 
-## Pre-release integration validation
+## Public dependency integration
 
-Feature CI stages the validated library commit `681fd6850cedac2b6f3972001e71bbee1a834189` into an isolated Maven repository. The coordinates remain `io.github.actionanand.ar:dropbox-sync-compose:1.0.0`. This is not a public release. Replace temporary staging/composite wiring after registry availability is verified. Legacy account selection and preference callbacks are serialized to prevent stale review state. Use a separate Dropbox test account for live validation: unencrypted debug backups share the managed production folder, and retention is enabled. Verify a signed in-place upgrade before production rollout.
+Normal builds use Maven Central `io.github.actionanand.ar:dropbox-sync-compose:1.0.0`. The previous app-owned engine has been removed. Startup cancels the old unique work names, and the two original persisted worker class names remain as inert no-op compatibility workers, with R8 keep rules. No old worker accesses credentials, data or Dropbox. Migration preferences and Keystore aliases remain mapped, not deleted. A signed production upgrade remains a release gate. Debug unencrypted backups share the managed production folder; use a separate Dropbox test account for live testing.

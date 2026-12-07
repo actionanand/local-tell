@@ -25,47 +25,21 @@ class CloudBackupFeatureTest {
 
     @Test fun enabledFeatureExposesCloudBackupAndLocalBackup() {
         assertEquals(listOf(BackupScreenSection.LOCAL_BACKUP, BackupScreenSection.CLOUD_BACKUP), backupScreenSections(true))
-        assertEquals(CloudBackupFeature.StartupAction.SCHEDULE_CONFIGURED, CloudBackupFeature.startupAction(true))
-        assertEquals(1L, DropboxBackupSchedulePolicy.periodDays(DropboxBackupFrequency.DAILY, true, cloudBackupEnabled = true))
     }
 
-    @Test fun disabledFeatureHidesEveryCloudSectionButKeepsLocalBackupAndRestore() {
+    @Test fun disabledFeatureHidesCloudSectionButKeepsLocalBackupAndRestore() {
         assertEquals(listOf(BackupScreenSection.LOCAL_BACKUP), backupScreenSections(false))
     }
 
-    @Test fun disabledFeatureCancelsScheduledWorkAndNeverSchedulesDailyOrWeekly() {
-        assertEquals(CloudBackupFeature.StartupAction.CANCEL_SCHEDULED_WORK, CloudBackupFeature.startupAction(false))
-        for (frequency in DropboxBackupFrequency.entries) {
-            assertNull(DropboxBackupSchedulePolicy.periodDays(frequency, connected = true, cloudBackupEnabled = false))
-        }
-    }
-
-    @Test fun disabledFeatureStopsQueuedWorkBeforeAnyDropboxOperation() {
-        var networkOperations = 0
-        var disabledHandled = 0
-        val result = guardCloudBackupWork(
-            enabled = false,
-            onDisabled = { disabledHandled++; "failure" },
-        ) {
-            networkOperations++
-            "synced"
-        }
-        assertEquals("failure", result)
-        assertEquals(1, disabledHandled)
-        assertEquals(0, networkOperations)
-        assertEquals("synced", guardCloudBackupWork(true, { "failure" }) { networkOperations++; "synced" })
-        assertEquals(1, networkOperations)
-    }
-
-    @Test fun workerAndSchedulerEntryPointsUseTheCentralSwitch() {
-        val dropbox = "app/src/main/java/com/actionanand/localtell/app/dropbox"
-        val worker = projectText("$dropbox/DropboxBackupWorker.kt")
-        val state = projectText("$dropbox/DropboxBackupState.kt")
+    @Test fun libraryIsTheOnlyCloudImplementationAndReceivesTheFeatureFlag() {
+        val integration = projectText("app/src/main/java/com/actionanand/localtell/app/dropbox/LibraryDropboxIntegration.kt")
         val activity = projectText("app/src/main/java/com/actionanand/localtell/app/MainActivity.kt")
-        assertTrue(worker.contains("guardCloudBackupWork(\n        enabled = CloudBackupFeature.enabled"))
-        assertTrue(worker.contains("if (!CloudBackupFeature.enabled) return"))
-        assertTrue(state.contains("CloudBackupFeature.startupAction()"))
-        assertTrue(activity.contains("CloudBackupFeature.enabled && dropboxConnectionViewModel.consumeAuthorizationResult()"))
-        assertTrue(activity.contains("!CloudBackupFeature.enabled || !dropboxConnectionViewModel.beginAuthorization()"))
+        val worker = projectText("app/src/main/java/com/actionanand/localtell/app/dropbox/DropboxBackupWorker.kt")
+        assertTrue(integration.contains("enabled = CloudBackupFeature.enabled"))
+        assertTrue(integration.contains("oldWorks.forEach { manager.cancelUniqueWork(it) }"))
+        assertTrue(activity.contains("if (CloudBackupFeature.enabled) lifecycleScope.launch"))
+        assertFalse(activity.contains("DropboxConnectionViewModel"))
+        assertEquals(2, Regex("Result.success", RegexOption.LITERAL).findAll(worker).count())
+        assertFalse(projectText("app/build.gradle.kts").contains("USE_AR_DROPBOX_SYNC"))
     }
 }
