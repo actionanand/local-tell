@@ -30,6 +30,7 @@ import com.actionanand.ar.dropboxsync.SyncException
 import com.actionanand.ar.dropboxsync.compose.DropboxSyncPanel
 import com.actionanand.ar.dropboxsync.compose.R as SyncR
 import com.actionanand.localtell.app.AppLimits
+import com.actionanand.localtell.app.AppLanguageManager
 import com.actionanand.localtell.app.BuildConfig
 import com.actionanand.localtell.app.DataLimits
 import com.actionanand.localtell.app.R
@@ -70,15 +71,16 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
     override suspend fun previewRestore(current: AppBackupData, incoming: AppBackupData): RestorePreview {
         val plan = planAppRestore(current, incoming)
         return RestorePreview(
-            summary = context.getString(R.string.dropbox_restore_backup),
+            summary = "",
             details = listOf(
-                context.getString(R.string.backup_preview_saved, incoming.savedPlaces.size,
+                AppLanguageManager.getString(context, R.string.backup_preview_saved, incoming.savedPlaces.size,
                     plan.saved.duplicates, plan.saved.added, plan.saved.total, AppLimits.current.maxSavedPlaces),
-                context.getString(R.string.backup_preview_journey, incoming.journeys.size,
+                AppLanguageManager.getString(context, R.string.backup_preview_journey, incoming.journeys.size,
                     plan.journey.duplicates, plan.journey.additions.size, plan.journey.removed, plan.journey.total, AppLimits.current.maxJourneyPoints),
-                context.getString(R.string.ar_localtell_restore_safety),
+                AppLanguageManager.getString(context, R.string.ar_localtell_restore_safety),
             ),
             canMerge = plan.saved.total <= DataLimits.MAX_SAVED_BOUND,
+            canReplace = current.isEmpty && plan.saved.total <= DataLimits.MAX_SAVED_BOUND,
         )
     }
 
@@ -86,9 +88,9 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
         val plan = repository.applyLibraryRestore(incoming, mode, guard)
         return RestoreReport(
             changed = plan.saved.added > 0 || plan.journey.insertions.isNotEmpty() || plan.journey.removed > 0,
-            summary = context.getString(R.string.backup_preview_saved, incoming.savedPlaces.size,
+            summary = AppLanguageManager.getString(context, R.string.backup_preview_saved, incoming.savedPlaces.size,
                 plan.saved.duplicates, plan.saved.added, plan.saved.total, AppLimits.current.maxSavedPlaces) +
-                "\n" + context.getString(R.string.backup_preview_journey, incoming.journeys.size,
+                "\n" + AppLanguageManager.getString(context, R.string.backup_preview_journey, incoming.journeys.size,
                 plan.journey.duplicates, plan.journey.additions.size, plan.journey.removed, plan.journey.total, AppLimits.current.maxJourneyPoints),
         )
     }
@@ -179,7 +181,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                     errorLabel = { error ->
                         activity.getString(when (error) {
                             SyncError.INVALID_SELECTION -> R.string.ar_localtell_restore_safety
-                            SyncError.CAPACITY_OR_ADAPTER -> R.string.ar_localtell_saved_overflow
+                            SyncError.CAPACITY_OR_ADAPTER -> R.string.ar_localtell_sync_error
                             SyncError.NETWORK -> R.string.dropbox_error_network
                             SyncError.AUTHORIZATION_REQUIRED -> R.string.dropbox_error_authorization
                             SyncError.STORAGE -> R.string.dropbox_error_storage
@@ -187,7 +189,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                             SyncError.PERMISSION -> R.string.dropbox_error_permission
                             SyncError.QUOTA -> R.string.dropbox_error_quota
                             else -> R.string.ar_localtell_sync_error
-                        }) + " (" + error.name + ")"
+                        })
                     },
                 )
             }

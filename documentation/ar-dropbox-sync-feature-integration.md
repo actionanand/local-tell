@@ -1,6 +1,6 @@
 # AR Dropbox Sync feature integration
 
-This experimental LocalTell Android branch consumes the unpublished library at `a005e2db629bd2a01448d653d7baca5f08e4e363`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
+This experimental LocalTell Android branch consumes the unpublished library at `55ed57a4cb67268452274b406955e3f97c7bdd67`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
 
 Local development: clone `actionanand/ar-dropbox-sync` alongside LocalTell, checkout the pinned commit, and use the normal LocalTell Android build (with its existing DROPBOX_APP_KEY environment variable). Alternatively set LOCALTELL_DROPBOX_SYNC_SOURCE to the source checkout. Set LOCALTELL_DROPBOX_MAVEN_REPO to an explicitly populated local Maven repository to test compiled artifacts instead. External dependencies still require normal Gradle repository access.
 
@@ -23,3 +23,5 @@ The new library UI uses its resource labels, with existing LocalTell translation
 No version bump, publishing, data-repository changes or production deployment is part of this integration.
 
 The host explicitly supplies `appFolderName = "LocalTell"`, `managedDirectory = "/localtell-managed-backups"` for plaintext backups, and `retentionCount = 3`. The app key, not the display folder name, controls Dropbox authorization. The new library defaults to unlimited retention if the count is omitted, zero or negative; count one uses a revision-conditional fixed filename. LocalTell retains its explicit count of three, with deletion disabled in debug until live integration testing succeeds. Existing unowned backups are preserved.
+
+Empty-device restore now presents a popup automatically, with a compact review and safe mode choices. Errors no longer append internal enum names. The feature workflow executes the isolated SQLite backup instrumentation suite, including the two-place/two-journey empty-device restore regression. Debug retention remains disabled.

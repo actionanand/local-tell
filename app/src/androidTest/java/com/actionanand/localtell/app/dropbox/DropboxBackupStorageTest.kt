@@ -27,6 +27,30 @@ import org.junit.runner.RunWith
 /** All fixtures use isolated database paths/preferences, never the installed user's databases. */
 @RunWith(AndroidJUnit4::class)
 class DropboxBackupStorageTest {
+    @Test fun libraryRestoreIntoEmptyDeviceWithTwoPlacesAndTwoJourneys() = runBlocking {
+        for (mode in com.actionanand.ar.dropboxsync.RestoreMode.entries) {
+            fixture { _, repository, _ ->
+                assertTrue(repository.snapshot().isEmpty)
+                val emptyFingerprint = AppBackupCodec.fingerprint(repository.snapshot())
+                val incoming = AppBackupData(listOf(place(1), place(2)), (1..2).map { index ->
+                    JourneyPoint(id = 0, timestamp = 1_700_000_000_000L + index,
+                        areaName = "Test journey $index", district = null, state = null,
+                        radio = "NR", plmn = "405-869", cellId = index.toLong(), confidence = 100)
+                })
+                val plan = repository.applyLibraryRestore(incoming, mode,
+                    com.actionanand.ar.dropboxsync.RestoreGuard { assertEquals(emptyFingerprint, it) })
+                assertEquals(2, plan.saved.total)
+                assertEquals(2, plan.journey.total)
+                val restored = repository.snapshot()
+                assertEquals(2, restored.savedPlaces.size)
+                assertEquals(2, restored.journeys.size)
+                assertEquals(AppBackupCodec.fingerprint(incoming), AppBackupCodec.fingerprint(restored))
+                val encoded = AppBackupCodec.encode(restored)
+                assertEquals(AppBackupCodec.fingerprint(restored), AppBackupCodec.fingerprint(AppBackupCodec.decode(encoded)))
+            }
+        }
+    }
+
     @Test fun pendingUploadSurvivesRecreationAndCorruptReceiptBlocksRecovery() = runBlocking {
         fixture { context, _, _ ->
             val account = "e".repeat(64)

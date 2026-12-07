@@ -6,6 +6,8 @@ import com.actionanand.ar.dropboxsync.RestoreMode
 import com.actionanand.ar.dropboxsync.SyncError
 import com.actionanand.ar.dropboxsync.SyncException
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
+import android.util.Log
 import com.actionanand.localtell.app.AppLimits
 import com.actionanand.localtell.app.DataLimits
 import com.actionanand.localtell.app.journey.JourneyDbHelper
@@ -136,7 +138,7 @@ class AppBackupRepository(context: Context) {
     ): AppRestorePlan {
         AppBackupCodec.validate(incoming)
         var originalFingerprint: String? = null
-        return transaction(notifyChanges = true, beforeCommit = {
+        return try { transaction(notifyChanges = true, beforeCommit = {
             guard.check(checkNotNull(originalFingerprint))
         }) { db, current ->
             val fingerprint = AppBackupCodec.fingerprint(
@@ -151,6 +153,11 @@ class AppBackupRepository(context: Context) {
                 throw SyncException(SyncError.CAPACITY_OR_ADAPTER)
             }
             applyMerge(db, current, incoming, allowSavedOverflow = true)
+        } } catch (error: SQLiteException) {
+            Log.w("LocalTellBackup", "Restore transaction failed: ${error.javaClass.simpleName}")
+            throw SyncException(SyncError.STORAGE)
+        } catch (_: BackupStorageModeException) {
+            throw SyncException(SyncError.STORAGE)
         }
     }
 
