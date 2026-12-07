@@ -96,7 +96,6 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
 
 internal object LibraryDropboxIntegration {
     val enabled: Boolean get() = BuildConfig.USE_AR_DROPBOX_SYNC
-    const val TEST_DIRECTORY = "/localtell-library-plaintext-test-backups"
     const val ENCRYPTED_TEST_DIRECTORY = "/localtell-library-test-backups"
     private val oldWorks = setOf(
         "dropbox-manual-sync", "dropbox-calendar-alarm", "dropbox-scheduled-sync",
@@ -110,9 +109,10 @@ internal object LibraryDropboxIntegration {
             appName = "LocalTell",
             appKey = BuildConfig.DROPBOX_APP_KEY,
             enabled = CloudBackupFeature.enabled,
-            managedDirectory = if (debug) {
-                if (encryption) ENCRYPTED_TEST_DIRECTORY else TEST_DIRECTORY
-            } else DropboxBackupOwnership.MANAGED_DIRECTORY,
+            managedDirectory = if (debug && encryption) ENCRYPTED_TEST_DIRECTORY
+                else DropboxBackupOwnership.MANAGED_DIRECTORY,
+            // Shared production dataset testing must never delete existing cloud files.
+            retentionEnabled = !debug,
             backupFilePrefix = "LocalTell",
             backupFileExtension = "bklt",
             retentionCount = 3,
@@ -147,7 +147,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.dropbox_title), style = MaterialTheme.typography.titleMedium)
-            if (BuildConfig.DEBUG) {
+            if (BuildConfig.DEBUG && BuildConfig.DROPBOX_TEST_ENCRYPTION) {
                 Text(stringResource(R.string.ar_localtell_test_folder, LibraryDropboxIntegration.sync.config.managedDirectory),
                     style = MaterialTheme.typography.bodySmall)
             } else {
@@ -166,6 +166,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                             SyncR.string.ar_dropbox_connect -> R.string.dropbox_connect
                             SyncR.string.ar_dropbox_disconnect -> R.string.dropbox_disconnect
                             SyncR.string.ar_dropbox_sync -> R.string.dropbox_sync_now
+                            SyncR.string.ar_dropbox_status_no_backup -> R.string.dropbox_status_no_backup
                             SyncR.string.ar_dropbox_restore -> R.string.dropbox_restore_backup
                             SyncR.string.ar_dropbox_replace -> R.string.ar_localtell_restore_empty
                             SyncR.string.ar_dropbox_merge -> R.string.dropbox_merge_remote
@@ -189,7 +190,9 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                     },
                 )
             }
-            Text(stringResource(R.string.dropbox_retention), style = MaterialTheme.typography.bodySmall)
+            if (LibraryDropboxIntegration.sync.config.retentionEnabled) {
+                Text(stringResource(R.string.dropbox_retention), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

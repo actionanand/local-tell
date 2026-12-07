@@ -27,7 +27,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: actionanand/ar-dropbox-sync
-          ref: 6528bc59b7958e4209b81e43d6d1dff4c26ccb89
+          ref: ec88d04822b27b98493060b6fe7e953de810c33d
           path: .ar-dropbox-sync
           persist-credentials: false
 
@@ -77,7 +77,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git -C .ar-dropbox-sync rev-parse HEAD)" = "6528bc59b7958e4209b81e43d6d1dff4c26ccb89"
+          test "$(git -C .ar-dropbox-sync rev-parse HEAD)" = "ec88d04822b27b98493060b6fe7e953de810c33d"
           local_repo="$RUNNER_TEMP/localtell-ar-dropbox-m2"
           # Both Gradle and the artifact validator must run from the library root.
           (
