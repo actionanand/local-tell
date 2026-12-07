@@ -18,6 +18,21 @@ Locality resolution runs offline. Internet is used for pack downloads, announcem
 
 Local and optional Dropbox backup support is documented in [App backup](documentation/app-backup.md) and [AR Dropbox Sync integration](documentation/ar-dropbox-sync-feature-integration.md). The shared Android library is developed separately at [AR Dropbox Sync](https://github.com/actionanand/ar-dropbox-sync).
 
+### AR Dropbox Sync library
+
+LocalTell consumes the published Maven Central artifact:
+
+```kotlin
+implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.0")
+```
+
+- [Maven Central — artifact and version history](https://central.sonatype.com/artifact/io.github.actionanand.ar/dropbox-sync-compose)
+- [Maven Central — all AR library modules](https://central.sonatype.com/namespace/io.github.actionanand.ar)
+- [JitPack — project and available versions](https://jitpack.io/#actionanand/ar-dropbox-sync)
+- [GitHub — library releases](https://github.com/actionanand/ar-dropbox-sync/releases)
+
+JitPack is an alternative distribution channel for the library, not an additional LocalTell dependency. Check availability separately for each registry.
+
 ## Android stack
 
 - Kotlin
