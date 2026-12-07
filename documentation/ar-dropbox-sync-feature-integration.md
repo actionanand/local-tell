@@ -1,6 +1,6 @@
 # AR Dropbox Sync feature integration
 
-This experimental LocalTell Android branch consumes the unpublished library at `63f0d79375764e002f24614ab915c441d3c981d4`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
+This experimental LocalTell Android branch consumes the unpublished library at `5143c36df2deedd0bad8c08dd00bd11527f205df`. No Central or JitPack release is needed. Feature CI checks out that exact public commit, builds its four artifacts into a job-local Maven repository, validates them and uses the compiled dependency to build LocalTell.
 
 Local development: clone `actionanand/ar-dropbox-sync` alongside LocalTell, checkout the pinned commit, and use the normal LocalTell Android build (with its existing DROPBOX_APP_KEY environment variable). Alternatively set LOCALTELL_DROPBOX_SYNC_SOURCE to the source checkout. Set LOCALTELL_DROPBOX_MAVEN_REPO to an explicitly populated local Maven repository to test compiled artifacts instead. External dependencies still require normal Gradle repository access.
 
@@ -31,3 +31,5 @@ The Daily and Weekly trailing sync icons now invoke Sync now, like LocalTell mas
 The library now includes complete English, Tamil and Sanskrit UI resources and follows LocalTell's selected locale. Device default follows Android resource selection. Host-specific restore previews use AppLanguageManager; other typed errors fall back to the library translations. See AR Dropbox Sync documentation/LOCALIZATION.md for extending languages.
 
 Unsupported primary host languages use English by default, even when another supported language appears later in the system locale list. LocalTell explicitly configures `defaultLanguage = DropboxLanguage.ENGLISH`. There is no separate Dropbox language picker or user preference: the library follows the host language automatically. Adapter previews and custom errors resolve through the same scoped resource locale.
+
+Uses the standard Material Sync icon; Save is the rightmost action in settings/time/password dialogs. Backup-list cards show date, AM/PM time and size. Automatic restore prompts are limited to empty local data and claimed once per cloud revision in the connected session; nonempty conflicts remain reviewable through explicit sync. Activity recreation and language changes do not reopen dismissed restore tickets.
