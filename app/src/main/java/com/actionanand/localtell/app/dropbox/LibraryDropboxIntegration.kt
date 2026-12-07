@@ -107,6 +107,7 @@ internal object LibraryDropboxIntegration {
     internal fun config(debug: Boolean = BuildConfig.DEBUG, encryption: Boolean = BuildConfig.DROPBOX_TEST_ENCRYPTION) =
         DropboxSyncConfig(
             appName = "LocalTell",
+            appFolderName = "LocalTell",
             appKey = BuildConfig.DROPBOX_APP_KEY,
             enabled = CloudBackupFeature.enabled,
             managedDirectory = if (debug && encryption) ENCRYPTED_TEST_DIRECTORY
@@ -148,7 +149,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.dropbox_title), style = MaterialTheme.typography.titleMedium)
             if (BuildConfig.DEBUG && BuildConfig.DROPBOX_TEST_ENCRYPTION) {
-                Text(stringResource(R.string.ar_localtell_test_folder, LibraryDropboxIntegration.sync.config.managedDirectory),
+                Text(stringResource(R.string.ar_localtell_test_folder, LibraryDropboxIntegration.sync.config.backupLocation),
                     style = MaterialTheme.typography.bodySmall)
             } else {
                 Text(stringResource(R.string.dropbox_location), style = MaterialTheme.typography.bodySmall)
