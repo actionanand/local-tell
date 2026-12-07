@@ -179,7 +179,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                         })
                     },
                     errorLabel = { error ->
-                        activity.getString(when (error) {
+                        when (error) {
                             SyncError.INVALID_SELECTION -> R.string.ar_localtell_restore_safety
                             SyncError.CAPACITY_OR_ADAPTER -> R.string.ar_localtell_sync_error
                             SyncError.NETWORK -> R.string.dropbox_error_network
@@ -188,8 +188,8 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
                             SyncError.INVALID_BACKUP -> R.string.dropbox_error_invalid_backup
                             SyncError.PERMISSION -> R.string.dropbox_error_permission
                             SyncError.QUOTA -> R.string.dropbox_error_quota
-                            else -> R.string.ar_localtell_sync_error
-                        })
+                            else -> null
+                        }?.let { AppLanguageManager.getString(activity, it) }
                     },
                 )
             }
