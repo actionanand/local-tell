@@ -40,6 +40,19 @@ class SavedPlacesStorageTest(unittest.TestCase):
             self.db.execute("SELECT name,latitude,longitude,accuracy,source FROM saved_place").fetchone(),
         )
 
+    def test_additive_v1_migration_and_name_edit_preserve_original_fields(self):
+        self.db.execute("DROP TABLE saved_place")
+        self.db.execute(SCHEMA.replace(", custom_name TEXT", ""))
+        self.insert()
+        original = self.db.execute("SELECT * FROM saved_place").fetchone()
+        migration = re.search(r'"(ALTER TABLE saved_place ADD COLUMN custom_name TEXT)"', SOURCE).group(1)
+        self.db.execute(migration)
+        self.assertEqual(original + (None,), self.db.execute("SELECT * FROM saved_place").fetchone())
+        self.db.execute("UPDATE saved_place SET custom_name=? WHERE id=?", ("Home", "one"))
+        self.assertEqual(original + ("Home",), self.db.execute("SELECT * FROM saved_place").fetchone())
+        self.db.execute("UPDATE saved_place SET custom_name=NULL WHERE id=?", ("one",))
+        self.assertEqual(original + (None,), self.db.execute("SELECT * FROM saved_place").fetchone())
+
     def test_individual_and_bulk_removal_are_isolated_from_journey(self):
         self.db.execute("CREATE TABLE journey_point (id INTEGER PRIMARY KEY)")
         self.db.execute("INSERT INTO journey_point VALUES (1)")

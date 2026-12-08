@@ -27,12 +27,23 @@ import org.junit.runner.RunWith
 /** All fixtures use isolated database paths/preferences, never the installed user's databases. */
 @RunWith(AndroidJUnit4::class)
 class DropboxBackupStorageTest {
+    @Test fun customNamePersistsAndCanBeClearedWithoutChangingOriginalLocation() = runBlocking {
+        fixture { _, repository, saved ->
+            val original = place(1)
+            assertEquals(SaveResult.Saved, saved.save(original))
+            assertTrue(saved.rename(original.id, "Home / வீடு"))
+            assertEquals(original.copy(customName = "Home / வீடு"), repository.snapshot().savedPlaces.single())
+            assertTrue(saved.rename(original.id, ""))
+            assertEquals(original, repository.snapshot().savedPlaces.single())
+        }
+    }
+
     @Test fun libraryRestoreIntoEmptyDeviceWithTwoPlacesAndTwoJourneys() = runBlocking {
         for (mode in com.actionanand.ar.dropboxsync.RestoreMode.entries) {
             fixture { _, repository, _ ->
                 assertTrue(repository.snapshot().isEmpty)
                 val emptyFingerprint = AppBackupCodec.fingerprint(repository.snapshot())
-                val incoming = AppBackupData(listOf(place(1), place(2)), (1..2).map { index ->
+                val incoming = AppBackupData(listOf(place(1).copy(customName = "Home"), place(2)), (1..2).map { index ->
                     JourneyPoint(id = 0, timestamp = 1_700_000_000_000L + index,
                         areaName = "Test journey $index", district = null, state = null,
                         radio = "NR", plmn = "405-869", cellId = index.toLong(), confidence = 100)

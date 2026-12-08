@@ -61,6 +61,9 @@ class SavedPlacesViewModel(app: Application) : AndroidViewModel(app) {
             SaveResult.Full -> mutableState.value = mutableState.value.copy(limitReached = true)
         }
     }
+    fun rename(id: String, name: String) = operation {
+        if (repository.rename(id, name)) feedback(R.string.saved_name_updated)
+    }
     fun dismissLimit() { mutableState.value = mutableState.value.copy(limitReached = false) }
     fun delete(ids: Set<String>) = operation { repository.delete(ids); SavedPlacesChanges.changed(); feedback(R.string.saved_removed) }
     override fun onCleared() { super.onCleared(); CoroutineScope(Dispatchers.IO).launch { repository.close() } }

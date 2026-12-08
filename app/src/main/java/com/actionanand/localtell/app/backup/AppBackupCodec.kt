@@ -55,7 +55,7 @@ object AppBackupCodec {
                 SavedPlace(item.text("id"), item.text("name"), item.optionalText("localityName"),
                     item.optionalText("subDistrict"), item.optionalText("district"), item.optionalText("state"),
                     item.optionalText("countryCode"), item.number("latitude"), item.number("longitude"),
-                    Instant.parse(item.text("savedAt")).toEpochMilli(), SavedPlaceSource.valueOf(item.text("source")), item.optionalNumber("accuracyMetres")?.toFloat())
+                    Instant.parse(item.text("savedAt")).toEpochMilli(), SavedPlaceSource.valueOf(item.text("source")), item.optionalNumber("accuracyMetres")?.toFloat(), item.optionalText("customName"))
             } },
             (0 until journey.length()).map { i -> journey.getJSONObject(i).let { item ->
                 JourneyPoint(0, Instant.parse(item.text("timestamp")).toEpochMilli(), item.text("areaName"),
@@ -85,6 +85,8 @@ object AppBackupCodec {
         putNullable("countryCode", place.countryCode); put("latitude", place.latitude); put("longitude", place.longitude)
         put("savedAt", Instant.ofEpochMilli(place.savedAt).toString()); put("source", place.source.name)
         putNullable("accuracyMetres", place.accuracyMetres)
+        // Omit absent names to keep old unlabeled backups and fingerprints identical.
+        place.customName?.let { put("customName", it) }
     }
 
     private fun journeyJson(point: JourneyPoint) = JSONObject().apply {

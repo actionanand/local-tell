@@ -753,6 +753,7 @@ private fun EasyLocationCard(location: EasyLocation, showAccuracy: Boolean, onSp
                 BookmarkButton(location.bookmark(if (showAccuracy) SavedPlaceSource.EASY else SavedPlaceSource.LOOKUP))
             }
             location.savedPlace?.let { place ->
+                place.customName?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
                 Text(place.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 listOfNotNull(place.subDistrict, place.district, place.state, place.countryCode)
                     .filterNot { it == place.displayName }.distinct().takeIf { it.isNotEmpty() }?.let {

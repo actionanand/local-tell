@@ -49,7 +49,7 @@ through the normal stored-credential verification. Local backup, Save Backup,
 Share Backup, Restore Backup, Choose device file, Saved Places and Journey history
 are unaffected by the switch.
 
-Installed database contracts are unchanged: `saved_places.db` schema 1 and
+Installed database contracts are unchanged: `saved_places.db` schema 2 (additive nullable custom_name column) and
 `journeys.db` schema 2. The existing additive Journey v1→v2 migration preserves old
 records, with null latitude/longitude/accuracy/subdistrict. No GPS, service interval,
 cell matching or location-code changes are involved.
@@ -105,7 +105,7 @@ Payload fields:
 - `exportedAt`: ISO-8601 UTC instant.
 - `savedPlaces`: complete bookmark objects: `id`, `name`, `localityName`,
   `subDistrict`, `district`, `state`, `countryCode`, `latitude`, `longitude`,
-  `savedAt` (ISO instant), `source`, `accuracyMetres`.
+  `savedAt` (ISO instant), `source`, `accuracyMetres`, optional `customName` (up to 50 characters; omitted when absent).
 - `journeys`: `timestamp` (ISO instant), `areaName`, `district`, `state`,
   `subDistrict`, `radio`, `plmn`, `cellId` (64-bit integer), `confidence` (0–100),
   `latitude`, `longitude`, `accuracyMetres`. SQLite autoincrement IDs are omitted.

@@ -10,7 +10,7 @@ export a backup first when moving devices.
 
 Use the outlined bookmark on a Home result, Easy current location, Easy Find
 Location/code result, or Journey history entry that has genuine coordinates.
-It fills after the save succeeds and a brief confirmation appears. Tapping a filled
+A small dialog offers an optional custom name (up to 50 characters) and displays the original location. Leave it blank to save without a label. It fills after the save succeeds and a brief confirmation appears. Tapping a filled
 bookmark asks before removal. Cancel, Back and outside dismissal leave it saved.
 Bookmark status is shared across these screens by one retained Activity ViewModel.
 
@@ -48,6 +48,8 @@ stable bookmark IDs. No rendering path opens a database or starts location work.
 
 ## Manage bookmarks
 
+Search matches the custom label, original name and geographic fields. Both names remain visible. Use the pencil action to edit or clear the label; original coordinates, geography, timestamp and identity are unchanged. Select All applies to the filtered list; Remove All still means all bookmarks and requires confirmation.
+
 Use the row's remove action for individual deletion. Long-press a row to select;
 tap rows to select/deselect, Select All, Cancel selection, or Delete Selected.
 Deletion requires confirmation and captures exactly the requested IDs. Remove All
@@ -69,6 +71,8 @@ a code cannot make the original measurement more accurate. Never use this featur
 for emergency response or safety-critical navigation.
 
 ## Export and restore
+
+Database v2 adds a nullable custom_name column without rewriting or removing existing bookmarks. The optional customName field in V1 .bklt backups is omitted when absent; old backups remain readable and unlabeled fingerprints are unchanged. Newly restored bookmarks retain their labels; existing matching local bookmarks keep their existing labels during merges. Name changes participate in cloud sync fingerprints.
 
 All manual backup/restore controls now live under **More → Settings → Backup &
 Restore**, not in Saved Places. A single version-1 `.bklt` file contains Saved

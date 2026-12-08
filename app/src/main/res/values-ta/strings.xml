@@ -420,4 +420,13 @@
     <string name="geo_name_py">புதுச்சேரி</string>
     <string name="geo_name_an">அந்தமான் நிக்கோபார் தீவுகள்</string>
     <string name="geo_name_ld">இலட்சத்தீவுகள்</string>
+    <string name="saved_custom_name">தனிப்பயன் பெயர் (விருப்பத்தேர்வு)</string>
+    <string name="saved_edit_name">தனிப்பயன் பெயரைத் திருத்து</string>
+    <string name="saved_name_help">அசல் பெயரை மட்டும் வைத்திருக்க காலியாக விடவும் (%1$d எழுத்துகள் வரை).</string>
+    <string name="saved_name_invalid">%1$d எழுத்துகளுக்கு மிகாத சரியான பெயரை உள்ளிடவும்.</string>
+    <string name="saved_name_save">சேமி</string>
+    <string name="saved_name_updated">தனிப்பயன் பெயர் புதுப்பிக்கப்பட்டது</string>
+    <string name="saved_search">சேமித்த இடங்களைத் தேடு</string>
+    <string name="saved_clear_search">தேடலை அழி</string>
+    <string name="saved_search_empty">பொருந்தும் சேமித்த இடங்கள் இல்லை</string>
 </resources>

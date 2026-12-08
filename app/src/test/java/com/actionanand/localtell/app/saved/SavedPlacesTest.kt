@@ -17,6 +17,30 @@ class SavedPlacesTest {
         source = SavedPlaceSource.HOME,
     )
 
+    @Test fun customNameDoesNotReplaceLocationOrIdentityAndBothAreSearchable() {
+        val named = place.copy(customName = "Home / வீடு")
+        assertEquals(place.displayName, named.displayName)
+        assertEquals(place.identity, named.identity)
+        assertTrue(SavedPlaceIdentity.matches(place, named))
+        assertTrue(named.matchesSearch("HOME nagercoil"))
+        assertTrue(named.matchesSearch("வீடு"))
+        assertTrue(named.matchesSearch("Tamil Nadu"))
+        assertFalse(named.matchesSearch("Office"))
+        assertEquals("Home", normalizeCustomPlaceName("  Home  "))
+        assertEquals(null, normalizeCustomPlaceName("   "))
+        assertFalse(SavedPlaceIdentity.valid(place.copy(customName = "x".repeat(51))))
+        assertFalse(SavedPlaceIdentity.valid(place.copy(customName = "A\nB")))
+    }
+
+    @Test fun customNameRoundTripsAndParticipatesInFingerprintWithoutChangingUnlabeledFormat() {
+        val original = AppBackupData(listOf(place), emptyList())
+        val named = AppBackupData(listOf(place.copy(customName = "गृहम् / வீடு")), emptyList())
+        assertEquals(named, AppBackupCodec.decode(AppBackupCodec.encode(named)))
+        assertEquals(original, AppBackupCodec.decode(AppBackupCodec.encode(original)))
+        assertFalse(AppBackupCodec.encode(original).contains("customName"))
+        assertNotEquals(AppBackupCodec.fingerprint(original), AppBackupCodec.fingerprint(named))
+    }
+
     @Test fun namedIdentityNormalizesNameAndIgnoresCoordinateDrift() {
         assertTrue(SavedPlaceIdentity.matches(place, place.copy(localityName = "  NAGERCOIL  ", latitude = 8.181)))
         assertTrue(SavedPlaceIdentity.matches(place.copy(localityName = "New  Town"), place.copy(localityName = "new town")))

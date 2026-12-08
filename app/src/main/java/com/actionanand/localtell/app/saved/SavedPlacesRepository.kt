@@ -45,6 +45,30 @@ class SavedPlacesRepository(context: Context) {
         }
     }
 
+    /** Update only the user label; original geographic data and identity remain unchanged. */
+    suspend fun rename(id: String, name: String): Boolean = withContext(Dispatchers.IO) {
+        val customName = normalizeCustomPlaceName(name)
+        mutex.withLock {
+            val database = db.writableDatabase
+            database.beginTransaction()
+            var changed = false
+            try {
+                val existing = readAll(database).firstOrNull { it.id == id }
+                if (existing != null && existing.customName != customName) {
+                    changed = database.update("saved_place", ContentValues().apply {
+                        put("custom_name", customName)
+                    }, "id=?", arrayOf(id)) > 0
+                }
+                database.setTransactionSuccessful()
+            } finally {
+                database.endTransaction()
+            }
+            if (changed) SavedPlacesChanges.changed()
+            publish()
+            changed
+        }
+    }
+
     suspend fun delete(ids: Set<String>) = withContext(Dispatchers.IO) {
         mutex.withLock {
             val database = db.writableDatabase
@@ -91,12 +115,12 @@ class SavedPlacesRepository(context: Context) {
             put("locality", place.localityName); put("sub_district", place.subDistrict); put("district", place.district)
             put("state", place.state); put("country_code", place.countryCode); put("latitude", place.latitude)
             put("longitude", place.longitude); put("saved_at", place.savedAt); put("source", place.source.name)
-            put("accuracy", place.accuracyMetres)
+            put("accuracy", place.accuracyMetres); put("custom_name", place.customName)
         })
     }
 
     internal fun readAll(database: SQLiteDatabase): List<SavedPlace> = database.rawQuery(
-        "SELECT id,name,locality,sub_district,district,state,country_code,latitude,longitude,saved_at,source,accuracy FROM saved_place ORDER BY saved_at DESC,id DESC", null,
+        "SELECT id,name,locality,sub_district,district,state,country_code,latitude,longitude,saved_at,source,accuracy,custom_name FROM saved_place ORDER BY saved_at DESC,id DESC", null,
     ).use { cursor ->
         buildList {
             while (cursor.moveToNext()) add(SavedPlace(
@@ -105,20 +129,23 @@ class SavedPlacesRepository(context: Context) {
                 countryCode = cursor.getString(6), latitude = cursor.getDouble(7), longitude = cursor.getDouble(8),
                 savedAt = cursor.getLong(9), source = SavedPlaceSource.valueOf(cursor.getString(10)),
                 accuracyMetres = if (cursor.isNull(11)) null else cursor.getFloat(11),
+                customName = cursor.getString(12),
             ))
         }
     }
 }
 
-private class SavedPlacesDb(context: Context) : SQLiteOpenHelper(context, "saved_places.db", null, 1) {
+private class SavedPlacesDb(context: Context) : SQLiteOpenHelper(context, "saved_places.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""CREATE TABLE saved_place (
             id TEXT PRIMARY KEY NOT NULL, identity TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
             locality TEXT, sub_district TEXT, district TEXT, state TEXT, country_code TEXT,
             latitude REAL NOT NULL, longitude REAL NOT NULL, saved_at INTEGER NOT NULL,
-            source TEXT NOT NULL, accuracy REAL
+            source TEXT NOT NULL, accuracy REAL, custom_name TEXT
         )""".trimIndent())
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) db.execSQL("ALTER TABLE saved_place ADD COLUMN custom_name TEXT")
+    }
 }

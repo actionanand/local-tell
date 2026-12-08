@@ -6,6 +6,21 @@ import kotlin.math.*
 import com.actionanand.localtell.app.AppLimits
 import com.actionanand.localtell.app.DataLimits
 
+const val MAX_CUSTOM_PLACE_NAME_LENGTH = 50
+
+internal fun validCustomPlaceName(name: String): Boolean =
+    name.isNotBlank() && name == name.trim() && name.length <= MAX_CUSTOM_PLACE_NAME_LENGTH &&
+        name.none(Char::isISOControl) && validBackupUnicode(name)
+
+internal fun normalizeCustomPlaceName(name: String): String? =
+    name.trim().takeIf { it.isNotEmpty() }?.also { require(validCustomPlaceName(it)) }
+
+internal fun SavedPlace.matchesSearch(query: String): Boolean {
+    val words = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val fields = listOfNotNull(customName, displayName, localityName, subDistrict, district, state, countryCode)
+    return words.all { word -> fields.any { it.contains(word, ignoreCase = true) } }
+}
+
 val MAX_SAVED_PLACES: Int get() = AppLimits.current.maxSavedPlaces
 
 enum class SavedPlaceSource { HOME, EASY, LOOKUP, JOURNEY }
@@ -23,6 +38,7 @@ data class SavedPlace(
     val savedAt: Long = System.currentTimeMillis(),
     val source: SavedPlaceSource,
     val accuracyMetres: Float? = null,
+    val customName: String? = null,
 ) {
     val identity: String get() = SavedPlaceIdentity.of(this)
 }
@@ -100,6 +116,7 @@ object SavedPlaceIdentity {
             place.longitude.isFinite() && place.longitude in -180.0..180.0 &&
             place.id.matches(Regex("[A-Za-z0-9_-]{1,100}")) && validText(place.displayName) &&
             listOf(place.localityName, place.subDistrict, place.district, place.state).all { it == null || validText(it) } &&
+            (place.customName == null || validCustomPlaceName(place.customName)) &&
             (place.countryCode == null || place.countryCode in countryCodes) &&
             place.savedAt > 0 && (place.accuracyMetres == null || (place.accuracyMetres.isFinite() && place.accuracyMetres >= 0))
 }

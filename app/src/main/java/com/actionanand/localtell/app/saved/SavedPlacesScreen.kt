@@ -10,6 +10,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,9 +69,10 @@ fun BookmarkButton(place: SavedPlace?, vm: SavedPlacesViewModel = viewModel()) {
     val places by vm.places.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val existing = places.firstOrNull { SavedPlaceIdentity.matches(it, place) }
+    var naming by rememberSaveable(place.latitude, place.longitude) { mutableStateOf(false) }
     var removalId by rememberSaveable(place.latitude, place.longitude) { mutableStateOf<String?>(null) }
     IconButton(enabled = state.loaded && !state.busy, onClick = {
-        if (existing == null) vm.save(place) else removalId = existing.id
+        if (existing == null) naming = true else removalId = existing.id
     }) {
         Icon(
             if (existing == null) Icons.Outlined.BookmarkBorder else Icons.Filled.Bookmark,
@@ -76,6 +80,13 @@ fun BookmarkButton(place: SavedPlace?, vm: SavedPlacesViewModel = viewModel()) {
             tint = MaterialTheme.colorScheme.primary,
         )
     }
+    if (naming && existing == null) SavedPlaceNameDialog(
+        place = place, editing = false, busy = state.busy, onDismiss = { naming = false },
+        onConfirm = { name ->
+            vm.save(place.copy(customName = normalizeCustomPlaceName(name)))
+            naming = false
+        },
+    )
     removalId?.let { id ->
         SavedRemovalDialog(1, false, onDismiss = { removalId = null }, onConfirm = {
             vm.delete(setOf(id)); removalId = null
@@ -89,6 +100,9 @@ fun SavedPlacesScreen(onOpen: (SavedPlace) -> Unit, vm: SavedPlacesViewModel = v
     val state by vm.state.collectAsStateWithLifecycle()
     val locale = LocalLocale.current.platformLocale
     var selection by rememberSaveable { mutableStateOf(SavedPlacesSelection()) }
+    var search by rememberSaveable { mutableStateOf("") }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    val visiblePlaces = places.filter { it.matchesSearch(search) }
     val selectedIds = selection.selected.filter { id -> places.any { it.id == id } }.toSet()
     val selecting = selection.selected.isNotEmpty()
     BackHandler(selecting) { selection = selection.cancelSelection() }
@@ -105,10 +119,23 @@ fun SavedPlacesScreen(onOpen: (SavedPlace) -> Unit, vm: SavedPlacesViewModel = v
             if (!state.loaded && !state.busy) TextButton(onClick = vm::refresh) { Text(stringResource(R.string.saved_retry)) }
         }
         item {
+            if (!selecting && places.isNotEmpty()) {
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.saved_search)) },
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    trailingIcon = if (search.isNotEmpty()) {
+                        { IconButton(onClick = { search = "" }) { Icon(Icons.Default.Close, stringResource(R.string.saved_clear_search)) } }
+                    } else null,
+                )
+            }
             if (selecting) {
                 Text(stringResource(R.string.saved_selected_count, selectedIds.size), fontWeight = FontWeight.SemiBold)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(enabled = !state.busy, onClick = { selection = selection.selectAll(places.map { it.id }) }) { Text(stringResource(R.string.saved_select_all)) }
+                    TextButton(enabled = !state.busy, onClick = { selection = selection.selectAll(visiblePlaces.map { it.id }) }) { Text(stringResource(R.string.saved_select_all)) }
                     TextButton(onClick = { selection = selection.cancelSelection() }) { Text(stringResource(R.string.cancel)) }
                     OutlinedButton(enabled = !state.busy && selectedIds.isNotEmpty(), onClick = {
                         selection = selection.requestRemoval(selectedIds.toList())
@@ -132,7 +159,10 @@ fun SavedPlacesScreen(onOpen: (SavedPlace) -> Unit, vm: SavedPlacesViewModel = v
                 }
             }
         }
-        items(places, key = SavedPlace::id) { place ->
+        if (state.loaded && places.isNotEmpty() && visiblePlaces.isEmpty()) item {
+            Text(stringResource(R.string.saved_search_empty))
+        }
+        items(visiblePlaces, key = SavedPlace::id) { place ->
             val checked = place.id in selectedIds
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -155,7 +185,8 @@ fun SavedPlacesScreen(onOpen: (SavedPlace) -> Unit, vm: SavedPlacesViewModel = v
                     if (selecting) Checkbox(checked, onCheckedChange = null)
                     else Icon(Icons.Filled.Bookmark, null, tint = MaterialTheme.colorScheme.primary)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(place.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        place.customName?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                        Text(place.displayName, style = if (place.customName == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                         val hierarchy = listOfNotNull(place.subDistrict, place.district, place.state, place.countryCode)
                             .filterNot { it == place.displayName }.distinct()
                         if (hierarchy.isNotEmpty()) Text(hierarchy.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
@@ -164,6 +195,9 @@ fun SavedPlacesScreen(onOpen: (SavedPlace) -> Unit, vm: SavedPlacesViewModel = v
                         }
                         Text(stringResource(R.string.saved_date, savedDate), style = MaterialTheme.typography.bodySmall)
                     }
+                    if (!selecting) IconButton(enabled = !state.busy, onClick = { editingId = place.id }) {
+                        Icon(Icons.Default.Edit, stringResource(R.string.saved_edit_name))
+                    }
                     if (!selecting) IconButton(enabled = !state.busy, onClick = { selection = selection.requestRemoval(listOf(place.id)) }) {
                         Icon(Icons.Default.DeleteOutline, stringResource(R.string.saved_remove_bookmark))
                     }
@@ -171,11 +205,53 @@ fun SavedPlacesScreen(onOpen: (SavedPlace) -> Unit, vm: SavedPlacesViewModel = v
             }
         }
     }
+    places.firstOrNull { it.id == editingId }?.let { place ->
+        SavedPlaceNameDialog(
+            place = place, editing = true, busy = state.busy, onDismiss = { editingId = null },
+            onConfirm = { name -> vm.rename(place.id, name); editingId = null },
+        )
+    }
     if (selection.pendingRemoval.isNotEmpty()) SavedRemovalDialog(selection.pendingRemoval.size, selection.removeAll, onDismiss = { selection = selection.cancelRemoval() }, onConfirm = {
         val (approvedIds, next) = selection.confirmRemoval()
         vm.delete(approvedIds); selection = next
     })
 
+}
+
+@Composable
+private fun SavedPlaceNameDialog(
+    place: SavedPlace,
+    editing: Boolean,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var name by rememberSaveable(if (editing) place.id else null, place.latitude, place.longitude) { mutableStateOf(if (editing) place.customName.orEmpty() else "") }
+    val trimmed = name.trim()
+    val valid = trimmed.isEmpty() || validCustomPlaceName(trimmed)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (editing) R.string.saved_edit_name else R.string.saved_save_location)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(place.displayName, fontWeight = FontWeight.SemiBold)
+                val hierarchy = listOfNotNull(place.subDistrict, place.district, place.state, place.countryCode)
+                    .filterNot { it == place.displayName }.distinct()
+                if (hierarchy.isNotEmpty()) Text(hierarchy.joinToString(", "), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.saved_custom_name)) },
+                    supportingText = { Text(stringResource(if (valid) R.string.saved_name_help else R.string.saved_name_invalid, MAX_CUSTOM_PLACE_NAME_LENGTH)) },
+                    isError = !valid,
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = { TextButton(enabled = !busy && valid, onClick = { onConfirm(trimmed) }) { Text(stringResource(R.string.saved_name_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable

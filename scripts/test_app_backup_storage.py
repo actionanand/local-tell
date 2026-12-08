@@ -99,7 +99,7 @@ class AppBackupStorageTest(unittest.TestCase):
         self.assertIn("db.setTransactionSuccessful()", source)
         self.assertIn("finally { db.endTransaction() }", source)
         self.assertIn("currentCoroutineContext().ensureActive()", source)
-        self.assertIn('SQLiteOpenHelper(context, "saved_places.db", null, 1)', SAVED_SOURCE)
+        self.assertIn('SQLiteOpenHelper(context, "saved_places.db", null, 2)', SAVED_SOURCE)
         self.assertIn('SQLiteOpenHelper(context, "journeys.db", null, 2)', JOURNEY_SOURCE)
         self.assertIn("trimOnOpen = false", source)
         self.assertNotIn("DROP TABLE", source + SAVED_SOURCE + JOURNEY_SOURCE)
@@ -122,7 +122,7 @@ class AppBackupStorageTest(unittest.TestCase):
         ceiling = int(re.search(r"MAX_BYTES = (\d+) \* 1024 \* 1024", codec).group(1)) * 1024 * 1024
         text = "A" + "\u2028" * 199
         saved = dict(id="x" * 100, name=text, localityName=text, subDistrict=text,
-                     district=text, state=text, countryCode="IN", latitude=8.18,
+                     district=text, state=text, customName=text[:50], countryCode="IN", latitude=8.18,
                      longitude=77.41, savedAt="2026-10-18T15:00:00Z", source="JOURNEY", accuracyMetres=12.75)
         journey = dict(timestamp="2026-10-18T15:00:00Z", areaName=text, district=text,
                        state=text, subDistrict=text, radio=text, plmn=text, cellId=4367237120,

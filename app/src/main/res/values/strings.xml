@@ -420,4 +420,13 @@
     <string name="geo_name_py">Puducherry</string>
     <string name="geo_name_an">Andaman and Nicobar Islands</string>
     <string name="geo_name_ld">Lakshadweep</string>
+    <string name="saved_custom_name">Custom name (optional)</string>
+    <string name="saved_edit_name">Edit custom name</string>
+    <string name="saved_name_help">Leave empty to keep only the original name (up to %1$d characters).</string>
+    <string name="saved_name_invalid">Enter a valid name of up to %1$d characters.</string>
+    <string name="saved_name_save">Save</string>
+    <string name="saved_name_updated">Custom name updated</string>
+    <string name="saved_search">Search saved places</string>
+    <string name="saved_clear_search">Clear search</string>
+    <string name="saved_search_empty">No matching saved places</string>
 </resources>

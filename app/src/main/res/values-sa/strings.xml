@@ -470,4 +470,13 @@
     <string name="geo_name_py">पुदुच्चेरी</string>
     <string name="geo_name_an">अण्डमाननिकोबारद्वीपाः</string>
     <string name="geo_name_ld">लक्षद्वीपाः</string>
+    <string name="saved_custom_name">स्वनिर्धारितं नाम (ऐच्छिकम्)</string>
+    <string name="saved_edit_name">स्वनिर्धारितं नाम सम्पादयतु</string>
+    <string name="saved_name_help">मूलनाममात्रं स्थापयितुं रिक्तं त्यजतु (%1$d अक्षरपर्यन्तम्)।</string>
+    <string name="saved_name_invalid">%1$d अक्षरपर्यन्तं वैधं नाम लिखतु।</string>
+    <string name="saved_name_save">सञ्चयतु</string>
+    <string name="saved_name_updated">स्वनिर्धारितं नाम अद्यतनं कृतम्</string>
+    <string name="saved_search">सञ्चितस्थानानि अन्वेषयतु</string>
+    <string name="saved_clear_search">अन्वेषणं मार्जयतु</string>
+    <string name="saved_search_empty">अनुरूपाणि सञ्चितस्थानानि न सन्ति</string>
 </resources>
