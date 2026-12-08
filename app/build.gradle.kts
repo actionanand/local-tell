@@ -116,7 +116,7 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
     // Official Maven Central dependency.
-    implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.0")
+    implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
     val composeBom = platform(libs.androidx.compose.bom)

@@ -7,7 +7,7 @@ LocalTell consumes the reusable [AR Dropbox Sync](https://github.com/actionanand
 LocalTell consumes the public Maven Central release directly:
 
 ```kotlin
-implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.0")
+implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
 ```
 
 The root settings declare google() and mavenCentral(). No sibling source checkout, composite build, Maven-local staging, direct Dropbox SDK dependency or legacy engine selection is required. Feature CI checks all four public POMs and then builds the app using normal Gradle dependency resolution.

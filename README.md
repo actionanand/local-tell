@@ -23,7 +23,7 @@ Local and optional Dropbox backup support is documented in [App backup](document
 LocalTell consumes the published Maven Central artifact:
 
 ```kotlin
-implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.0")
+implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
 ```
 
 - [Maven Central — artifact and version history](https://central.sonatype.com/artifact/io.github.actionanand.ar/dropbox-sync-compose)
