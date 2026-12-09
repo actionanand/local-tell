@@ -197,7 +197,7 @@ fun SavedPlacesScreen(onOpen: (SavedPlace) -> Unit, vm: SavedPlacesViewModel = v
                             )
                         }
                         Text(
-                            text = if (place.customName == null) place.displayName else "– ${place.displayName}",
+                            text = place.displayName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
