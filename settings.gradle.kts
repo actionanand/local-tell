@@ -11,6 +11,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Optional AR Dropbox Sync distribution; never query JitPack for unrelated groups.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.actionanand.ar-dropbox-sync") }
+        }
     }
 }
 
