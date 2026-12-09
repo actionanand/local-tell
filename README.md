@@ -113,6 +113,7 @@ MIN_SDK_VERSION=26
 COMPILE_SDK_VERSION=37
 TARGET_SDK_VERSION=36
 BUILD_TOOLS_VERSION=36.0.0
+NDK_VERSION=28.2.13676358
 ```
 
 Both Gradle and CI read these settings. `compileSdk` is 37 because current Compose 1.12 libraries require it; the requested Play target remains independently configurable at API 36.
@@ -249,7 +250,7 @@ gradle :app:bundleRelease
 - share current approximate area;
 - automatic Android versionCode bump on `main-android`;
 - Office-Orbit-style GitHub secret signing for APK/AAB;
-- R8 mapping collection.
+- R8 mapping collection and native debug symbol extraction (`SYMBOL_TABLE`) for release bundles.
 
 ## Before first real device test
 
@@ -260,3 +261,7 @@ gradle :app:bundleRelease
 5. Install the generated signed APK and test cell visibility on the target SIM/device.
 
 Cell coverage depends on the quality of the offline dataset. The UI deliberately says **approximate area** and shows `Unknown area` rather than inventing a location when a cell is absent.
+
+### Google Play native crash symbols
+
+Release builds retain R8 optimization and request `SYMBOL_TABLE` native debug metadata using the pinned side-by-side NDK. Install the configured NDK locally before building release artifacts. CI inspects the actual AAB and collects the optional `native-debug-symbols.zip` if AGP generates it. Play normally reads embedded native symbols from the AAB; a separate ZIP is only needed if Play requests one and it matches the exact build. Pre-stripped dependency libraries may not contain recoverable symbols; CI reports missing coverage rather than manufacturing symbols or disabling optimization. See [Android native crash support](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization#native-crash-support).

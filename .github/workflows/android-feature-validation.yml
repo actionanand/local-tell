@@ -58,6 +58,9 @@ jobs:
             "platforms/android-${COMPILE_SDK_VERSION}" \
             "build-tools/${BUILD_TOOLS_VERSION}" \
             "platform-tools"
+          # Install side-by-side NDK for native symbol extraction (including dependency .so files).
+          sdkmanager "ndk;${NDK_VERSION}"
+          test -d "$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -112,6 +115,9 @@ jobs:
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
         run: gradle assembleRelease bundleRelease
+
+      - name: Inspect native debug metadata
+        run: python3 scripts/verify_native_symbols.py app/build/outputs/bundle/release/*.aab
 
       - name: Verify packaged geographic gzip in debug APK, release APK and AAB
         run: |
