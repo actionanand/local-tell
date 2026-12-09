@@ -31,6 +31,30 @@ implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
 - [JitPack — project and available versions](https://jitpack.io/#actionanand/ar-dropbox-sync)
 - [GitHub — library releases](https://github.com/actionanand/ar-dropbox-sync/releases)
 
+#### Library modules and artifact formats
+
+AR Dropbox Sync is one project with four published library modules, not four independent apps.
+
+| Module | Format | Responsibility |
+| --- | --- | --- |
+| `dropbox-sync-compose` | AAR (Android Archive) | Ready-made Jetpack Compose / Material UI, backup and restore controls, settings and dialogs. |
+| `dropbox-sync` | AAR (Android Archive) | Android integration, Dropbox authorization and transport, WorkManager scheduling and backup storage. |
+| `sync-core` | JAR (Java Archive) | Platform-independent Kotlin synchronization, backup/restore contracts and policies. |
+| `sync-crypto` | JAR (Java Archive) | Backup encryption and decryption. |
+
+An AAR can package Android resources, manifest entries and compiled JVM classes; a JAR packages JVM classes and ordinary resources, without Android resource or manifest merging. Neither is an installable APK.
+
+LocalTell uses the Compose module because its UI is built with Jetpack Compose. Gradle automatically resolves the Android, core and crypto modules as transitive dependencies. Developers building their own UI can instead select `dropbox-sync`.
+
+```text
+LocalTell -> dropbox-sync-compose (AAR)
+                 -> dropbox-sync (AAR)
+                      -> sync-core (JAR)
+                      -> sync-crypto (JAR)
+```
+
+Maven Central indexes individual artifacts under `io.github.actionanand.ar`. JitPack displays the GitHub repository `ar-dropbox-sync` and uses the multi-module group `com.github.actionanand.ar-dropbox-sync`. Both publish the same four logical modules. See the [complete module coordinates and switching instructions](documentation/ar-dropbox-sync-feature-integration.md#module-architecture-and-distribution).
+
 JitPack is an alternative distribution channel for the library, not an additional LocalTell dependency. Check availability separately for each registry. To switch, comment out the Maven Central implementation in `app/build.gradle.kts` and uncomment the adjacent JitPack module implementation. The root settings already restrict JitPack to the library group, and feature CI checks the selected registry. Never enable both coordinates at once.
 
 ## Android stack
