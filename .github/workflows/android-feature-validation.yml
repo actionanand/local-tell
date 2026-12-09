@@ -67,16 +67,29 @@ jobs:
         with:
           gradle-version: '9.5.0'
 
-      - name: Verify public Maven Central dependency metadata
+      - name: Verify selected AR Dropbox Sync dependency metadata
         shell: bash
         run: |
           set -euo pipefail
-          version="$(sed -n 's/.*implementation("io.github.actionanand.ar:dropbox-sync-compose:\([^"]*\)").*/\1/p' app/build.gradle.kts)"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          # Match only active implementation declarations, not the commented alternative.
+          mapfile -t coordinates < <(sed -nE 's/^[[:space:]]*implementation\("((io\.github\.actionanand\.ar|com\.github\.actionanand\.ar-dropbox-sync):dropbox-sync-compose:[0-9]+\.[0-9]+\.[0-9]+)"\)[[:space:]]*$/\1/p' app/build.gradle.kts)
+          if [[ "${#coordinates[@]}" != 1 ]]; then
+            echo "::error::Select exactly one supported AR Dropbox Sync dependency"
+            exit 1
+          fi
+          IFS=: read -r group artifact version <<< "${coordinates[0]}"
+          case "$group" in
+            io.github.actionanand.ar) base="https://repo.maven.apache.org/maven2" ;;
+            com.github.actionanand.ar-dropbox-sync) base="https://jitpack.io" ;;
+            *) exit 1 ;;
+          esac
+          group_path="$(printf '%s' "$group" | tr . /)"
+          echo "Checking $group:$artifact:$version"
           for module in dropbox-sync-compose dropbox-sync sync-core sync-crypto; do
+            url="$base/$group_path/$module/$version/$module-$version.pom"
+            echo "Checking $url"
             curl --fail --silent --show-error --location --retry 3 --max-time 60 \
-              "https://repo.maven.apache.org/maven2/io/github/actionanand/ar/$module/$version/$module-$version.pom" \
-              --output "$RUNNER_TEMP/$module.pom"
+              "$url" --output "$RUNNER_TEMP/$module.pom"
             test -s "$RUNNER_TEMP/$module.pom"
           done
 

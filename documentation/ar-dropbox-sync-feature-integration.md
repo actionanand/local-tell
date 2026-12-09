@@ -10,7 +10,15 @@ LocalTell consumes the public Maven Central release directly:
 implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
 ```
 
-The root settings declare google() and mavenCentral(). No sibling source checkout, composite build, Maven-local staging, direct Dropbox SDK dependency or legacy engine selection is required. Feature CI checks all four public POMs and then builds the app using normal Gradle dependency resolution.
+The root settings declare `google()`, `mavenCentral()` and a JitPack repository filtered to the AR Dropbox Sync multi-module group. No sibling source checkout, composite build, Maven-local staging, direct Dropbox SDK dependency or legacy engine selection is required. Feature CI checks all four public POMs from the selected registry and then builds the app using normal Gradle dependency resolution.
+
+To switch to JitPack after verifying public availability, comment out the Maven Central implementation and uncomment this adjacent alternative in `app/build.gradle.kts`:
+
+```kotlin
+implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.0.1")
+```
+
+Keep only one active dependency. The Compose module transitively resolves the Android, core and crypto modules. App configuration, Kotlin imports, Dropbox credentials and backup data remain the same when switching registries at the same library version.
 
 For local development set the existing public Dropbox App Key and build from the LocalTell repository:
 

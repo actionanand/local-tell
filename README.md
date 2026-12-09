@@ -31,7 +31,7 @@ implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
 - [JitPack — project and available versions](https://jitpack.io/#actionanand/ar-dropbox-sync)
 - [GitHub — library releases](https://github.com/actionanand/ar-dropbox-sync/releases)
 
-JitPack is an alternative distribution channel for the library, not an additional LocalTell dependency. Check availability separately for each registry.
+JitPack is an alternative distribution channel for the library, not an additional LocalTell dependency. Check availability separately for each registry. To switch, comment out the Maven Central implementation in `app/build.gradle.kts` and uncomment the adjacent JitPack module implementation. The root settings already restrict JitPack to the library group, and feature CI checks the selected registry. Never enable both coordinates at once.
 
 ## Android stack
 
