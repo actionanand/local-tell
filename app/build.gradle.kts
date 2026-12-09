@@ -45,6 +45,7 @@ android {
     namespace = "com.actionanand.localtell.app" // source/R namespace; applicationId remains configurable
     compileSdk = sdkConfig.getProperty("COMPILE_SDK_VERSION").toInt()
     buildToolsVersion = sdkConfig.getProperty("BUILD_TOOLS_VERSION")
+    ndkVersion = sdkConfig.getProperty("NDK_VERSION")
 
     defaultConfig {
         applicationId = configuredApplicationId
@@ -90,6 +91,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Include available native function symbols for Play Console crash reports.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
