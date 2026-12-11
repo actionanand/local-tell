@@ -68,6 +68,15 @@ android {
         manifestPlaceholders["dropboxAppKey"] = configuredDropboxAppKey
     }
 
+    sourceSets.named("main") {
+        kotlin.directories +=
+            if (providers.gradleProperty("arDropboxSyncMaven").isPresent) "src/dropboxCandidate/java" else "src/dropboxStable/java"
+    }
+
+    if (providers.gradleProperty("arDropboxSyncMaven").isPresent) {
+        sourceSets.named("androidTest") { kotlin.directories += "src/dropboxCandidateAndroidTest/java" }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -120,7 +129,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // AR Dropbox Sync: choose exactly one distribution source.
     // Maven Central (preferred).
-    implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
+    val dropboxSyncVersion = if (providers.gradleProperty("arDropboxSyncMaven").isPresent) "1.1.0" else "1.0.1"
+    implementation("io.github.actionanand.ar:dropbox-sync-compose:$dropboxSyncVersion")
     // JitPack (alternative; enable only after the release is verified there).
     // implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.0.1")
     implementation("com.google.android.gms:play-services-location:21.3.0")

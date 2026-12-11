@@ -154,7 +154,7 @@ internal object LibraryDropboxIntegration {
             preferredTime = LocalTime.of(2, 0),
             obsoleteWorkNames = oldWorks,
         )
-        sync = DropboxSync.initialize(application, config(), LocalTellBackupAdapter(application), legacy = legacy)
+        sync = initializeLocalTellDropbox(application, config(), LocalTellBackupAdapter(application), legacy)
     }
 }
 
