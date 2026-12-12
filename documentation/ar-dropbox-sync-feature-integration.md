@@ -7,7 +7,7 @@ LocalTell consumes the reusable [AR Dropbox Sync](https://github.com/actionanand
 LocalTell consumes the public Maven Central release directly:
 
 ```kotlin
-implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
+implementation("io.github.actionanand.ar:dropbox-sync-compose:1.1.0")
 ```
 
 The root settings declare `google()`, `mavenCentral()` and a JitPack repository filtered to the AR Dropbox Sync multi-module group. No sibling source checkout, composite build, Maven-local staging, direct Dropbox SDK dependency or legacy engine selection is required. Feature CI checks all four public POMs from the selected registry and then builds the app using normal Gradle dependency resolution.
@@ -15,21 +15,21 @@ The root settings declare `google()`, `mavenCentral()` and a JitPack repository 
 To switch to JitPack after verifying public availability, comment out the Maven Central implementation and uncomment this adjacent alternative in `app/build.gradle.kts`:
 
 ```kotlin
-implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.0.1")
+implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.1.0")
 ```
 
 Keep only one active dependency. The Compose module transitively resolves the Android, core and crypto modules. App configuration, Kotlin imports, Dropbox credentials and backup data remain the same when switching registries at the same library version.
 
 ## Module architecture and distribution
 
-The [library build configuration at tag 1.0.1](https://github.com/actionanand/ar-dropbox-sync/blob/1.0.1/build.gradle.kts) publishes each module with its project name as artifact ID. The Android library modules use the Android Gradle plugin; the core and crypto modules use Kotlin/JVM. The sample application is not a published library module.
+The [library build configuration at tag 1.1.0](https://github.com/actionanand/ar-dropbox-sync/blob/1.1.0/build.gradle.kts) publishes each module with its project name as artifact ID. The Android library modules use the Android Gradle plugin; the core and crypto modules use Kotlin/JVM. The sample application is not a published library module.
 
 | Module | Packaging | Purpose | Direct internal dependencies |
 | --- | --- | --- | --- |
-| [dropbox-sync-compose](https://github.com/actionanand/ar-dropbox-sync/blob/1.0.1/dropbox-sync-compose/build.gradle.kts) | AAR | Compose/Material user interface and controls for the Dropbox feature | `api(project(":dropbox-sync"))` |
-| [dropbox-sync](https://github.com/actionanand/ar-dropbox-sync/blob/1.0.1/dropbox-sync/build.gradle.kts) | AAR | Android-facing integration, Dropbox SDK, transport and WorkManager scheduling | `api(project(":sync-core"))`; `implementation(project(":sync-crypto"))` |
-| [sync-core](https://github.com/actionanand/ar-dropbox-sync/blob/1.0.1/sync-core/build.gradle.kts) | JAR | Platform-independent Kotlin sync contracts and logic | None |
-| [sync-crypto](https://github.com/actionanand/ar-dropbox-sync/blob/1.0.1/sync-crypto/build.gradle.kts) | JAR | Encryption and decryption of backup data | None |
+| [dropbox-sync-compose](https://github.com/actionanand/ar-dropbox-sync/blob/1.1.0/dropbox-sync-compose/build.gradle.kts) | AAR | Compose/Material user interface and controls for the Dropbox feature | `api(project(":dropbox-sync"))` |
+| [dropbox-sync](https://github.com/actionanand/ar-dropbox-sync/blob/1.1.0/dropbox-sync/build.gradle.kts) | AAR | Android-facing integration, Dropbox SDK, transport and WorkManager scheduling | `api(project(":sync-core"))`; `implementation(project(":sync-crypto"))` |
+| [sync-core](https://github.com/actionanand/ar-dropbox-sync/blob/1.1.0/sync-core/build.gradle.kts) | JAR | Platform-independent Kotlin sync contracts and logic | None |
+| [sync-crypto](https://github.com/actionanand/ar-dropbox-sync/blob/1.1.0/sync-crypto/build.gradle.kts) | JAR | Encryption and decryption of backup data | None |
 
 **AAR (Android Archive)** packages compiled classes and can also include Android resources, manifest entries, consumer ProGuard rules and other Android-specific files. **JAR (Java Archive)** packages JVM bytecode (including compiled Kotlin) and ordinary resources. JAR modules do not participate in Android resource or manifest merging. Neither is an installable application; APK/AAB packaging is performed by the consuming Android app.
 
@@ -47,14 +47,14 @@ LocalTell declares only the Compose module because it uses the supplied Compose 
 
 Gradle uses `groupId:artifactId:version`. Maven Central lists separate artifacts under a registered namespace. JitPack builds from the GitHub repository and shows the project name `ar-dropbox-sync`; this multi-module project's published group includes both the GitHub owner and repository name.
 
-| Module | Maven Central (1.0.1) | JitPack (1.0.1) |
+| Module | Maven Central (1.1.0) | JitPack (1.1.0) |
 | --- | --- | --- |
-| Compose | `io.github.actionanand.ar:dropbox-sync-compose:1.0.1` | `com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.0.1` |
-| Android | `io.github.actionanand.ar:dropbox-sync:1.0.1` | `com.github.actionanand.ar-dropbox-sync:dropbox-sync:1.0.1` |
-| Core | `io.github.actionanand.ar:sync-core:1.0.1` | `com.github.actionanand.ar-dropbox-sync:sync-core:1.0.1` |
-| Crypto | `io.github.actionanand.ar:sync-crypto:1.0.1` | `com.github.actionanand.ar-dropbox-sync:sync-crypto:1.0.1` |
+| Compose | `io.github.actionanand.ar:dropbox-sync-compose:1.1.0` | `com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.1.0` |
+| Android | `io.github.actionanand.ar:dropbox-sync:1.1.0` | `com.github.actionanand.ar-dropbox-sync:dropbox-sync:1.1.0` |
+| Core | `io.github.actionanand.ar:sync-core:1.1.0` | `com.github.actionanand.ar-dropbox-sync:sync-core:1.1.0` |
+| Crypto | `io.github.actionanand.ar:sync-crypto:1.1.0` | `com.github.actionanand.ar-dropbox-sync:sync-crypto:1.1.0` |
 
-Use the explicit Compose module coordinate in LocalTell. The repository-level JitPack coordinate `com.github.actionanand:ar-dropbox-sync:1.0.1` is not the verified module-specific dependency; do not substitute it. Registry publication and availability are independent. A successful Maven Central release does not establish JitPack availability.
+Use the explicit Compose module coordinate in LocalTell. The repository-level JitPack coordinate `com.github.actionanand:ar-dropbox-sync:1.1.0` is not the verified module-specific dependency; do not substitute it. Registry publication and availability are independent. A successful Maven Central release does not establish JitPack availability.
 
 ### Switching registries
 
@@ -62,9 +62,9 @@ In `app/build.gradle.kts`, enable exactly one line:
 
 ```kotlin
 // Maven Central (preferred).
-implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
+implementation("io.github.actionanand.ar:dropbox-sync-compose:1.1.0")
 // JitPack (alternative).
-// implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.0.1")
+// implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.1.0")
 ```
 
 The existing `settings.gradle.kts` includes:
@@ -81,7 +81,7 @@ repositories {
 
 The filter limits JitPack resolution to the AR Dropbox Sync group. To switch, verify the desired release is available on JitPack, comment the Maven Central line, uncomment the JitPack line, and rebuild/test. Do not enable both because their classes overlap despite different group IDs. No publishing plugin, signing key, new Dropbox App Key, app configuration change or import change is needed to consume the same library version from a different registry. Feature CI verifies the four POMs from the selected registry before building.
 
-Links: [Maven Central modules](https://central.sonatype.com/namespace/io.github.actionanand.ar) · [JitPack project](https://jitpack.io/#actionanand/ar-dropbox-sync) · [Library publishing guide](https://github.com/actionanand/ar-dropbox-sync/blob/1.0.1/documentation/PUBLISHING.md).
+Links: [Maven Central modules](https://central.sonatype.com/namespace/io.github.actionanand.ar) · [JitPack project](https://jitpack.io/#actionanand/ar-dropbox-sync) · [Library publishing guide](https://github.com/actionanand/ar-dropbox-sync/blob/1.1.0/documentation/PUBLISHING.md).
 
 ## Local development
 
@@ -114,7 +114,7 @@ Source: app/src/main/java/com/actionanand/localtell/app/dropbox/LibraryDropboxIn
 | storageNamespace | localtell |
 | defaultLanguage | ENGLISH |
 
-Optional debug encryption (`-PlocaltellDropboxTestEncryption=true`) selects /localtell-library-test-backups and enables password protection. That is a separate dataset. Use synthetic data and a separate Dropbox test account where possible.
+Optional debug encryption (`-PlocaltellDropboxTestEncryption=true`) selects /localtell-library-test-backups and enables password protection. It also enables the library's size and retention preference controls, with the existing codec limit as a hard maximum. Ordinary debug and release builds keep three-backup retention and their fixed size policy. Use synthetic data and a separate Dropbox test account for this separate dataset. All builds consume the published 1.1.0 artifact; no candidate repository property is required.
 
 The managed folder is reserved for automatic snapshots. Retention runs only after a fresh verified upload, not an already-current sync; cutoff timestamp ties are preserved. A valid matching manual backup copied into that folder may be removed. Store manual exports outside the managed folder. Invalid or differently encrypted backups can remain beyond three. Read-only checks, navigation and language changes do not delete backups.
 

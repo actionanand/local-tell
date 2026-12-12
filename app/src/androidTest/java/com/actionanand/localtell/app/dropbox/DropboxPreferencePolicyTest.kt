@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class DropboxCandidatePreferencesTest {
+class DropboxPreferencePolicyTest {
     @Test fun preferencesAreAvailableOnlyInTheIsolatedDebugMode() = runBlocking {
         val sync = LibraryDropboxIntegration.sync
         val policy = sync.preferencePolicy
