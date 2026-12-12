@@ -106,6 +106,7 @@ internal class LocalTellBackupAdapter(context: Context) : BackupDataAdapter<AppB
 
 internal object LibraryDropboxIntegration {
     const val MANAGED_DIRECTORY = "/localtell-managed-backups"
+    const val DEBUG_DIRECTORY = "/localtell-debug-backups"
     const val ENCRYPTED_TEST_DIRECTORY = "/localtell-library-test-backups"
     private val oldWorks = setOf(
         "dropbox-manual-sync", "dropbox-calendar-alarm", "dropbox-scheduled-sync",
@@ -121,17 +122,20 @@ internal object LibraryDropboxIntegration {
             defaultLanguage = DropboxLanguage.ENGLISH,
             appKey = BuildConfig.DROPBOX_APP_KEY,
             enabled = CloudBackupFeature.enabled,
-            managedDirectory = if (debug && encryption) ENCRYPTED_TEST_DIRECTORY
-                else MANAGED_DIRECTORY,
+            managedDirectory = when {
+                debug && encryption -> ENCRYPTED_TEST_DIRECTORY
+                debug -> DEBUG_DIRECTORY
+                else -> MANAGED_DIRECTORY
+            },
             // The managed folder is reserved for automatic backups across installs.
             retentionEnabled = true,
             retentionScope = RetentionScope.MANAGED_DIRECTORY,
             backupFilePrefix = "LocalTell",
             backupFileExtension = "bklt",
             retentionCount = 3,
-            // The codec limits the plaintext to 20 MiB. Allow envelope overhead in the isolated test folder.
-            maxBackupBytes = AppBackupCodec.MAX_BYTES.toLong() + if (debug && encryption) 57L else 0L,
-            passwordProtectionEnabled = debug && encryption,
+            // Apply the stored-file limit, including ARDS v1 overhead when password protection is enabled.
+            maxBackupBytes = AppBackupCodec.MAX_BYTES.toLong() + if (localTellDropboxProtection(debug, encryption)) LOCAL_TELL_V1_OVERHEAD else 0,
+            passwordProtectionEnabled = localTellDropboxProtection(debug, encryption),
             initialSchedule = BackupSchedule(frequency = BackupFrequency.OFF, time = LocalTime.of(2, 0)),
             storageNamespace = "localtell",
         )
@@ -164,7 +168,7 @@ internal fun LibraryDropboxCard(busy: Boolean, savedCount: Int) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.dropbox_title), style = MaterialTheme.typography.titleMedium)
-            if (BuildConfig.DEBUG && BuildConfig.DROPBOX_TEST_ENCRYPTION) {
+            if (BuildConfig.DEBUG) {
                 Text(stringResource(R.string.ar_localtell_test_folder, LibraryDropboxIntegration.sync.config.backupLocation),
                     style = MaterialTheme.typography.bodySmall)
             } else {

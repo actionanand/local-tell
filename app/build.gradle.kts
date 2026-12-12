@@ -36,6 +36,7 @@ fun configuredLimit(key: String, maximum: Int): Int {
 }
 val configuredMaxSavedPlaces = configuredLimit("maxSavedPlaces", 200)
 val configuredMaxJourneyPoints = configuredLimit("maxJourneyPoints", 1000)
+val arDropboxSyncCandidate = providers.gradleProperty("arDropboxSyncMaven").isPresent
 val testDropboxEncryption = providers.gradleProperty("localtellDropboxTestEncryption").map(String::toBooleanStrict).orElse(false).get()
 val configuredDropboxAppKey = System.getenv("DROPBOX_APP_KEY")?.trim()
     ?.takeIf { it.matches(Regex("[A-Za-z0-9]+")) }
@@ -66,6 +67,13 @@ android {
         buildConfigField("String", "DROPBOX_APP_KEY", quoted(configuredDropboxAppKey))
         resValue("string", "app_name", configuredAppName)
         manifestPlaceholders["dropboxAppKey"] = configuredDropboxAppKey
+    }
+
+    sourceSets.named("main") {
+        kotlin.directories += if (arDropboxSyncCandidate) "src/dropboxCandidate/kotlin" else "src/dropboxStable/kotlin"
+    }
+    if (arDropboxSyncCandidate) {
+        sourceSets.named("androidTest") { kotlin.directories += "src/dropboxCandidateAndroidTest/kotlin" }
     }
 
     buildFeatures {
@@ -120,7 +128,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // AR Dropbox Sync: choose exactly one distribution source.
     // Maven Central (preferred).
-    implementation("io.github.actionanand.ar:dropbox-sync-compose:1.1.0")
+    // Switch the ordinary dependency and source set together after public 1.2.0 resolution is verified.
+    val arDropboxSyncVersion = if (arDropboxSyncCandidate) "1.2.0" else "1.1.0"
+    implementation("io.github.actionanand.ar:dropbox-sync-compose:$arDropboxSyncVersion")
     // JitPack (alternative; enable only after the release is verified there).
     // implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.1.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
