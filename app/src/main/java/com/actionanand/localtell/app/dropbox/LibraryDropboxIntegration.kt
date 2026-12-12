@@ -129,7 +129,7 @@ internal object LibraryDropboxIntegration {
             backupFilePrefix = "LocalTell",
             backupFileExtension = "bklt",
             retentionCount = 3,
-            // The legacy codec still limits the plaintext to 12 MiB. Allow envelope overhead in the isolated test folder.
+            // The codec limits the plaintext to 20 MiB. Allow envelope overhead in the isolated test folder.
             maxBackupBytes = AppBackupCodec.MAX_BYTES.toLong() + if (debug && encryption) 57L else 0L,
             passwordProtectionEnabled = debug && encryption,
             initialSchedule = BackupSchedule(frequency = BackupFrequency.OFF, time = LocalTime.of(2, 0)),
@@ -154,7 +154,7 @@ internal object LibraryDropboxIntegration {
             preferredTime = LocalTime.of(2, 0),
             obsoleteWorkNames = oldWorks,
         )
-        sync = DropboxSync.initialize(application, config(), LocalTellBackupAdapter(application), legacy = legacy)
+        sync = initializeLocalTellDropbox(application, config(), LocalTellBackupAdapter(application), legacy)
     }
 }
 

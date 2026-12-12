@@ -11,7 +11,7 @@ import org.json.JSONObject
 /** Full app-data backup V1 only. Checksum detects corruption, not authenticity or encryption. */
 object AppBackupCodec {
     // Includes UTF-8 and twice-escaped JSON at the absolute 200/1000 record ceilings.
-    const val MAX_BYTES = 12 * 1024 * 1024
+    const val MAX_BYTES = 20 * 1024 * 1024
     private const val FORMAT = "localtell-backup"
     private const val VERSION = 1
 

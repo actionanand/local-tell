@@ -113,7 +113,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Test real LocalTell empty-device restore transaction
+      - name: Test LocalTell restore and Dropbox preference policies
         uses: reactivecircus/android-emulator-runner@v2
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
@@ -121,7 +121,9 @@ jobs:
           api-level: 35
           arch: x86_64
           disable-animations: true
-          script: gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.actionanand.localtell.app.dropbox.DropboxBackupStorageTest
+          script: |
+            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.actionanand.localtell.app.dropbox.DropboxBackupStorageTest,com.actionanand.localtell.app.dropbox.DropboxPreferencePolicyTest
+            gradle :app:connectedDebugAndroidTest -PlocaltellDropboxTestEncryption=true -Pandroid.testInstrumentationRunnerArguments.class=com.actionanand.localtell.app.dropbox.DropboxPreferencePolicyTest
 
       # Release outputs stay under app/build; no production signing or publishing.
       - name: Validate release compilation and R8

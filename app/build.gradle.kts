@@ -120,9 +120,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     // AR Dropbox Sync: choose exactly one distribution source.
     // Maven Central (preferred).
-    implementation("io.github.actionanand.ar:dropbox-sync-compose:1.0.1")
+    implementation("io.github.actionanand.ar:dropbox-sync-compose:1.1.0")
     // JitPack (alternative; enable only after the release is verified there).
-    // implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.0.1")
+    // implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.1.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
     val composeBom = platform(libs.androidx.compose.bom)
