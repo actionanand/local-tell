@@ -44,7 +44,7 @@ LocalTell
   └── sync-crypto (same JAR, direct API access)
 ```
 
-LocalTell declares the Compose module for the supplied Compose UI and the crypto module for direct access to the shared encryption API. Gradle resolves all four modules through published dependency metadata with a single copy of each. The `api` dependencies expose their public API to consumers; the crypto implementation dependency alone would only be resolved transitively for runtime. The direct crypto dependency prepares the app for encrypted manual exports; manual export encryption is not implemented by the dependency upgrade alone. An Android app that implements its own UI may consume the Android module without the Compose module.
+LocalTell declares the Compose module for the supplied Compose UI and the crypto module for direct access to the shared encryption API. Gradle resolves all four modules through published dependency metadata with a single copy of each. LocalTell uses the shared password dialog, password policy and authenticated envelope for manual .bklt backup and restore. Manual operations are independent of Dropbox connectivity. An Android app that implements its own UI may consume the Android module without the Compose module.
 
 ### Artifact coordinates
 

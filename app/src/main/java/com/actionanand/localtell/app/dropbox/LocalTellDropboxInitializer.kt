@@ -9,7 +9,7 @@ import com.actionanand.localtell.app.backup.AppBackupData
 
 internal fun localTellDropboxProtection(debug: Boolean, encryptedDebug: Boolean) = !debug || encryptedDebug
 
-/** Shared creation policy for Dropbox and future password-protected manual exports. */
+/** Shared creation policy for Dropbox and manual exports. */
 internal val localTellDropboxPasswordPolicy = PasswordPolicy(
     minimumLength = 8,
     maximumLength = 18,

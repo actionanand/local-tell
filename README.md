@@ -45,7 +45,7 @@ AR Dropbox Sync is one project with four published library modules, not four ind
 
 An AAR can package Android resources, manifest entries and compiled JVM classes; a JAR packages JVM classes and ordinary resources, without Android resource or manifest merging. Neither is an installable APK.
 
-LocalTell uses the Compose module because its UI is built with Jetpack Compose. Gradle automatically resolves the Android, core and crypto modules as transitive dependencies. LocalTell explicitly declares `sync-crypto` from the same registry and version to access its encryption API for backup work. Gradle resolves a single copy. Developers building their own UI can instead select `dropbox-sync`. Manual file encryption is a separate upcoming app change; existing manual exports remain plaintext until that change is implemented.
+LocalTell uses the Compose module for its Jetpack Compose UI. Gradle resolves the Android and core modules transitively. LocalTell also declares `sync-crypto` at the same version for the shared encryption API. New manual `.bklt` backups are password-protected and can be created and restored offline. Existing plaintext `.bklt` backups using the current payload schema remain restorable. Developers building their own UI can select `dropbox-sync`.
 
 ```text
 LocalTell -> dropbox-sync-compose (AAR)

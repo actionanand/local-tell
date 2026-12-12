@@ -6,12 +6,16 @@ import android.database.DatabaseErrorHandler
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.actionanand.ar.dropboxsync.crypto.PasswordEnvelope
 import com.actionanand.localtell.app.AppLimits
 import com.actionanand.localtell.app.DataLimits
 import com.actionanand.localtell.app.backup.AppBackupCodec
 import com.actionanand.localtell.app.backup.AppBackupData
 import com.actionanand.localtell.app.backup.AppBackupRepository
 import com.actionanand.localtell.app.journey.JourneyPoint
+import com.actionanand.localtell.app.saved.BackupDocument
+import com.actionanand.localtell.app.saved.BackupDocumentIO
+import com.actionanand.localtell.app.saved.BackupFileFormat
 import com.actionanand.localtell.app.saved.SaveResult
 import com.actionanand.localtell.app.saved.SavedPlace
 import com.actionanand.localtell.app.saved.SavedPlaceSource
@@ -27,6 +31,32 @@ import org.junit.runner.RunWith
 /** All fixtures use isolated database paths/preferences, never the installed user's databases. */
 @RunWith(AndroidJUnit4::class)
 class DropboxBackupStorageTest {
+    @Test fun protectedManualBackupAuthenticatesBeforePreviewAndRestoresBothDatasets() = runBlocking {
+        fixture { _, repository, _ ->
+            val incoming = AppBackupData(
+                listOf(place(1).copy(customName = "Home / வீடு")),
+                listOf(JourneyPoint(id = 0, timestamp = 1_700_000_000_001L, areaName = "Test journey",
+                    district = null, state = null, radio = "NR", plmn = "405-869", cellId = 1, confidence = 100)),
+            )
+            val password = "Peach!Wind5".toCharArray()
+            val bytes = BackupFileFormat.encrypt(incoming, password)
+            val document = BackupDocumentIO.read({ "offline.bklt" }, { bytes.inputStream() })
+                as BackupDocument.Encrypted
+            val failure = assertThrows(PasswordEnvelope.Failure::class.java) {
+                BackupFileFormat.decrypt(document.filename, document.bytes, "wrong".toCharArray())
+            }
+            assertEquals(PasswordEnvelope.Reason.AUTHENTICATION, failure.reason)
+            assertTrue(repository.snapshot().isEmpty)
+            val unlocked = BackupFileFormat.decrypt(document.filename, document.bytes, password)
+            val preview = repository.preview(unlocked)
+            assertEquals(1, preview.saved.total)
+            assertEquals(1, preview.journey.total)
+            assertTrue(repository.snapshot().isEmpty)
+            repository.restore(unlocked)
+            assertEquals(AppBackupCodec.fingerprint(incoming), AppBackupCodec.fingerprint(repository.snapshot()))
+        }
+    }
+
     @Test fun customNamePersistsAndCanBeClearedWithoutChangingOriginalLocation() = runBlocking {
         fixture { _, repository, saved ->
             val original = place(1)

@@ -16,10 +16,10 @@ class DropboxBackupResourcesTest {
     }
 
     @Test fun dropboxResourcesExistInAllLanguagesWithMatchingFormatArguments() {
-        val english = strings("values").filterKeys { it.startsWith("dropbox_") }
+        val english = strings("values").filterKeys { it.startsWith("dropbox_") || it.startsWith("manual_backup_") }
         val arguments = Regex("%\\d+\\$[ds]")
         for (directory in listOf("values-ta", "values-sa")) {
-            val translated = strings(directory).filterKeys { it.startsWith("dropbox_") }
+            val translated = strings(directory).filterKeys { it.startsWith("dropbox_") || it.startsWith("manual_backup_") }
             assertEquals(english.keys, translated.keys)
             english.forEach { (name, text) ->
                 assertEquals(name, arguments.findAll(text).map { it.value }.toSet(),
@@ -45,7 +45,7 @@ class DropboxBackupResourcesTest {
             assertTrue(localized.getValue("dropbox_retention").isNotBlank())
             assertTrue(localized.getValue("backup_privacy").isNotBlank())
         }
-        assertTrue(english.getValue("backup_privacy").contains("not encrypted"))
+        assertTrue(english.getValue("backup_privacy").contains("password-protected"))
         assertEquals("Only backups created through LocalTell are managed automatically.", english.getValue("dropbox_retention"))
         assertFalse(english.getValue("dropbox_retention").contains("%"))
         assertTrue(english.getValue("dropbox_copy_diagnostic").isNotBlank())

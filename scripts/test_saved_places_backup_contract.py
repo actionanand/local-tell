@@ -146,7 +146,7 @@ class BackupContractTest(unittest.TestCase):
     def test_all_saved_place_source_resource_references_exist(self):
         resources = {n.get("name") for n in ET.parse(MAIN / "res/values/strings.xml").getroot()}
         for path in [*SAVED.glob("*.kt"), *BACKUP.glob("*.kt")]:
-            for key in re.findall(r"R\.string\.(\w+)", path.read_text(encoding="utf-8")):
+            for key in re.findall(r"(?<![\w.])R\.string\.(\w+)", path.read_text(encoding="utf-8")):
                 self.assertIn(key, resources, f"{path.name}: {key}")
 
 

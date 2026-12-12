@@ -1,5 +1,7 @@
 package com.actionanand.localtell.app.saved
 
+import com.actionanand.ar.dropboxsync.crypto.PasswordEnvelope
+import java.io.File
 import com.actionanand.localtell.app.backup.AppBackupCodec
 
 import java.io.ByteArrayInputStream
@@ -11,9 +13,13 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class BackupDocumentIOTest {
+    @get:Rule val temporaryFolder = TemporaryFolder()
+
     private fun backupBytes(): ByteArray = AppBackupCodec.encode(
         backupFixture(),
     ).toByteArray(Charsets.UTF_8)
@@ -66,8 +72,64 @@ class BackupDocumentIOTest {
             assertEquals(2, nameChecks)
             assertArrayEquals(bytes, output.toByteArray())
             val restored = BackupDocumentIO.read({ name }, { Input(output.toByteArray()) })
-            assertEquals(backupFixture(), restored)
+            assertEquals(BackupDocument.Plaintext(backupFixture()), restored)
         }
+    }
+
+    @Test fun `encrypted snapshot is the only file and the provider receives its exact bytes`() = runBlocking {
+        val directory = File(temporaryFolder.root, "saved-place-backups")
+        val password = "Peach!Wind5".toCharArray()
+        val encrypted = BackupFileFormat.encrypt(backupFixture(), password)
+        val snapshot = BackupSnapshots(directory).prepare(encrypted)
+        val file = directory.listFiles()!!.single()
+        assertEquals(snapshot.file, file)
+        assertTrue(PasswordEnvelope.recognizes(file.readBytes()))
+        assertArrayEquals(encrypted, file.readBytes())
+        val output = Output()
+        BackupDocumentIO.write({ file.name }, { file.inputStream() }, { output })
+        assertArrayEquals(encrypted, output.toByteArray())
+        var openings = 0
+        val document = BackupDocumentIO.read({ file.name }, { openings++; Input(output.toByteArray()) })
+            as BackupDocument.Encrypted
+        assertEquals(backupFixture(), BackupFileFormat.decrypt(document.filename, document.bytes, password))
+        assertEquals(1, openings)
+    }
+
+    @Test fun `existing encrypted backups accept their original password and reject wrong passwords or tampering`() {
+        val legacyPassword = "123456".toCharArray()
+        val ciphertext = PasswordEnvelope.encrypt(backupBytes(), legacyPassword, BackupFileFormat.MAX_STORED_BYTES.toLong())
+        val changed = ciphertext.copyOf().apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
+        for ((bytes, password) in listOf(ciphertext to "wrong".toCharArray(), changed to legacyPassword)) {
+            val failure = assertThrows(PasswordEnvelope.Failure::class.java) {
+                BackupFileFormat.decrypt("backup.bklt", bytes, password)
+            }
+            assertEquals(PasswordEnvelope.Reason.AUTHENTICATION, failure.reason)
+        }
+        assertEquals(backupFixture(), BackupFileFormat.decrypt("backup.bklt", ciphertext, legacyPassword))
+        val invalid = PasswordEnvelope.encrypt("{}".encodeToByteArray(), legacyPassword, BackupFileFormat.MAX_STORED_BYTES.toLong())
+        assertThrows(org.json.JSONException::class.java) {
+            BackupFileFormat.decrypt("backup.bklt", invalid, legacyPassword)
+        }
+    }
+
+    @Test fun `encrypted read and decode allow only the shared envelope overhead above the payload ceiling`() = runBlocking {
+        val name = "maximum.bklt"
+        val password = "Peach!Wind5".toCharArray()
+        val json = backupBytes()
+        val maximum = json.copyOf(AppBackupCodec.MAX_BYTES).apply {
+            fill(' '.code.toByte(), fromIndex = json.size)
+        }
+        val ciphertext = PasswordEnvelope.encrypt(maximum, password, BackupFileFormat.MAX_STORED_BYTES.toLong())
+        assertEquals(AppBackupCodec.MAX_BYTES + PasswordEnvelope.V1_OVERHEAD_BYTES, ciphertext.size)
+        val document = BackupDocumentIO.read({ name }, { Input(ciphertext) }) as BackupDocument.Encrypted
+        assertEquals(backupFixture(), BackupFileFormat.decrypt(document.filename, document.bytes, password))
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { BackupDocumentIO.read({ name }, { Input(ciphertext.copyOf(ciphertext.size + 1)) }) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { BackupDocumentIO.read({ name }, { Input(maximum.copyOf(maximum.size + 1)) }) }
+        }
+        Unit
     }
 
     @Test fun `unsupported names and missing names are rejected before opening any stream`() {

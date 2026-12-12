@@ -71,7 +71,7 @@ class BackupSnapshotsTest {
         var published = false
         val request = scope.launch {
             store.prepareForPublication(
-                content = { "unpublished backup" },
+                content = { "unpublished backup".encodeToByteArray() },
                 build = { assertTrue(io.running); snapshot = it; it },
                 publish = { published = true },
                 ioDispatcher = io,
@@ -105,7 +105,7 @@ class BackupSnapshotsTest {
         lateinit var owned: BackupSnapshot
         val request = scope.launch {
             store.prepareForPublication(
-                content = { "owned backup" }, build = { it },
+                content = { "owned backup".encodeToByteArray() }, build = { it },
                 publish = { assertTrue(ui.running); owned = it }, ioDispatcher = io,
             )
         }
@@ -131,7 +131,7 @@ class BackupSnapshotsTest {
         lateinit var request: Job
         request = scope.launch {
             store.prepareForPublication(
-                content = { "published before cancellation" }, build = { it }, ioDispatcher = io,
+                content = { "published before cancellation".encodeToByteArray() }, build = { it }, ioDispatcher = io,
                 publish = { owned = it; request.cancel() },
             )
         }
@@ -157,7 +157,7 @@ class BackupSnapshotsTest {
             lateinit var request: Job
             request = scope.launch {
                 store.prepareForPublication(
-                    content = { operation }, build = { it }, ioDispatcher = io,
+                    content = { operation.encodeToByteArray() }, build = { it }, ioDispatcher = io,
                     publish = {
                         owned = it
                         assertTrue(owned.beginUse())
@@ -210,7 +210,7 @@ class BackupSnapshotsTest {
 
     @Test fun `explicit cancellation deletes a never-used snapshot and prevents a stale use`() = fixture { _, directory ->
         val store = BackupSnapshots(directory, { epoch })
-        val snapshot = store.prepare("private backup")
+        val snapshot = store.prepare("private backup".encodeToByteArray())
         snapshot.release()
         store.discardUnused(snapshot)
         assertFalse(snapshot.file.exists())
@@ -220,7 +220,7 @@ class BackupSnapshotsTest {
     @Test fun `delayed share survives cancel and subsequent preparation then expires from its handoff time`() = fixture { _, directory ->
         var now = epoch
         val store = BackupSnapshots(directory, { now })
-        val shared = store.prepare("shared backup")
+        val shared = store.prepare("shared backup".encodeToByteArray())
         assertTrue(shared.file.setLastModified(epoch - 40 * day))
         assertTrue(shared.beginUse())
         store.retain(shared) // Done before opening the Sharesheet, even if preparation was long ago.
@@ -230,7 +230,7 @@ class BackupSnapshotsTest {
         shared.endUse()
         assertEquals("shared backup", shared.file.readText())
         now += day
-        store.prepare("next backup")
+        store.prepare("next backup".encodeToByteArray())
         assertEquals("shared backup", shared.file.readText())
         // A new process/store has no in-memory leases; the handoff timestamp must survive.
         now = epoch + 30 * day
@@ -243,7 +243,7 @@ class BackupSnapshotsTest {
 
     @Test fun `a pending picker or active operation is protected even beyond retention`() = fixture { _, directory ->
         val store = BackupSnapshots(directory, { epoch })
-        val snapshot = store.prepare("active export")
+        val snapshot = store.prepare("active export".encodeToByteArray())
         assertTrue(snapshot.file.setLastModified(epoch - 60 * day))
         store.cleanup() // Still prepared, including while a destination picker is open.
         assertTrue(snapshot.file.exists())
@@ -259,7 +259,7 @@ class BackupSnapshotsTest {
 
     @Test fun `cancellation before a coroutine starts releases the operation lease`() = fixture { _, directory ->
         val store = BackupSnapshots(directory, { epoch })
-        val snapshot = store.prepare("cancelled operation")
+        val snapshot = store.prepare("cancelled operation".encodeToByteArray())
         runBlocking {
             assertTrue(snapshot.beginUse())
             val job = launch(start = CoroutineStart.LAZY) { fail("Cancelled operation must not run") }
@@ -274,7 +274,7 @@ class BackupSnapshotsTest {
 
     @Test fun `another owner in the same process cannot clean an active snapshot`() = fixture { _, directory ->
         val owner = BackupSnapshots(directory, { epoch })
-        val snapshot = owner.prepare("still in use")
+        val snapshot = owner.prepare("still in use".encodeToByteArray())
         assertTrue(snapshot.file.setLastModified(epoch - 60 * day))
         assertTrue(snapshot.beginUse())
         snapshot.release()
@@ -287,7 +287,7 @@ class BackupSnapshotsTest {
 
     @Test fun `cancel during pre-share preparation waits for the lease then deletes the unused file`() = fixture { _, directory ->
         val store = BackupSnapshots(directory, { epoch })
-        val snapshot = store.prepare("not handed off")
+        val snapshot = store.prepare("not handed off".encodeToByteArray())
         assertTrue(snapshot.beginUse())
         store.retain(snapshot)
         snapshot.release()
@@ -301,8 +301,8 @@ class BackupSnapshotsTest {
     @Test fun `a filename collision never deletes or overwrites the existing snapshot`() = fixture { _, directory ->
         val name = BackupFileFormat.filename()
         val store = BackupSnapshots(directory, { epoch }, { name })
-        val existing = store.prepare("original")
-        assertThrows(IllegalStateException::class.java) { store.prepare("replacement") }
+        val existing = store.prepare("original".encodeToByteArray())
+        assertThrows(IllegalStateException::class.java) { store.prepare("replacement".encodeToByteArray()) }
         assertEquals("original", existing.file.readText())
     }
 
@@ -341,7 +341,7 @@ class BackupSnapshotsTest {
         val aliasParent = File(root, "alias").apply { mkdir() }
         val alias = File(aliasParent, "saved-place-backups")
         Files.createSymbolicLink(alias.toPath(), otherRoot.toPath())
-        assertThrows(IllegalStateException::class.java) { BackupSnapshots(alias).prepare("never write outside") }
+        assertThrows(IllegalStateException::class.java) { BackupSnapshots(alias).prepare("never write outside".encodeToByteArray()) }
         assertTrue(requireNotNull(otherRoot.list()).isEmpty())
     }
 }

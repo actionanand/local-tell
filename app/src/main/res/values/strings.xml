@@ -289,7 +289,14 @@
     <string name="backup_title">Backup &amp; Restore</string>
     <string name="backup_included">Back up Saved Places and Journey history together in one .bklt file.</string>
     <string name="backup_counts">Saved Places: %1$d / %2$d\nJourney records: %3$d / %4$d</string>
-    <string name="backup_privacy">Backups contain location coordinates, Journey history and cellular metadata. They are not encrypted. Save and share only with trusted destinations.</string>
+    <string name="backup_privacy">Backups contain location coordinates, Journey history and cellular metadata. New manual backups are password-protected. Save and share only with trusted destinations.</string>
+    <string name="manual_backup_set_password">Set manual backup password</string>
+    <string name="manual_backup_unlock">Unlock manual backup</string>
+    <string name="manual_backup_password_explanation">Choose a password to encrypt this backup before saving or sharing it.</string>
+    <string name="manual_backup_continue">Continue</string>
+    <string name="manual_backup_open_preview">Preview restore</string>
+    <string name="manual_backup_authentication_error">The password is incorrect or the backup has been altered.</string>
+    <string name="manual_backup_unsupported">This encrypted backup format is unsupported.</string>
     <string name="backup_empty">No Saved Places or Journey history to back up.</string>
     <string name="backup_error">Unable to complete this operation. Check available storage and file access, then try again.</string>
     <string name="backup_storage_mode">Backup &amp; Restore is unavailable with the current database storage mode. Your data has not been changed.</string>

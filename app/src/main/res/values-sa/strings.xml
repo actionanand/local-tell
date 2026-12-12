@@ -339,7 +339,14 @@
     <string name="backup_title">प्रतिलिपिः पुनःस्थापनं च</string>
     <string name="backup_included">सञ्चितस्थानानि यात्रावृत्तान्तं च एकस्यां .bklt सञ्चिकायां सञ्चिनु।</string>
     <string name="backup_counts">सञ्चितस्थानानि: %1$d / %2$d\nयात्राभिलेखाः: %3$d / %4$d</string>
-    <string name="backup_privacy">प्रतिलिपिषु स्थाननिर्देशाङ्काः यात्रावृत्तान्तः कोशिकीयविवरणानि च सन्ति। ताः गूढीकृताः न सन्ति। विश्वसनीयस्थानेषु एव सञ्चिनु संविभज च।</string>
+    <string name="backup_privacy">प्रतिलिपिषु स्थाननिर्देशाङ्काः यात्रावृत्तान्तः कोशिकीयविवरणानि च सन्ति। नूतनाः स्वहस्तेन निर्मिताः प्रतिलिपयः कूटशब्देन रक्षिताः। विश्वसनीयस्थानेषु एव सञ्चिनु संविभज च।</string>
+    <string name="manual_backup_set_password">स्वहस्तप्रतिलिपेः कूटशब्दं स्थापयतु</string>
+    <string name="manual_backup_unlock">स्वहस्तप्रतिलिपिम् उद्घाटयतु</string>
+    <string name="manual_backup_password_explanation">प्रतिलिपिं सञ्चयितुं संविभक्तुं वा पूर्वं तस्याः गूढीकरणाय कूटशब्दं चिनोतु।</string>
+    <string name="manual_backup_continue">अग्रे गच्छतु</string>
+    <string name="manual_backup_open_preview">पुनःस्थापनस्य पूर्वदर्शनम्</string>
+    <string name="manual_backup_authentication_error">कूटशब्दः अशुद्धः अथवा प्रतिलिपिः परिवर्तिता।</string>
+    <string name="manual_backup_unsupported">गूढीकृतप्रतिलिपेः अयं प्रारूपः समर्थितः नास्ति।</string>
     <string name="backup_empty">प्रतिलिप्यर्थं सञ्चितस्थानानि यात्रावृत्तान्तो वा न विद्यते।</string>
     <string name="backup_error">इदं कार्यं समापयितुं न शक्यते। रिक्तस्थानं सञ्चिकाभिगमं च परीक्ष्य पुनः प्रयतस्व।</string>
     <string name="backup_storage_mode">वर्तमानदत्ताधारसञ्चयपद्धत्या प्रतिलिपिः पुनःस्थापनं च न शक्येते। तव दत्तांशाः न परिवर्तिताः।</string>

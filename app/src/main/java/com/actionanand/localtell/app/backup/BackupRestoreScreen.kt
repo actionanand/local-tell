@@ -16,12 +16,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.actionanand.ar.dropboxsync.compose.DropboxPasswordDialog
+import com.actionanand.ar.dropboxsync.compose.R as SyncR
 import com.actionanand.localtell.app.AppLimits
 import com.actionanand.localtell.app.R
 import com.actionanand.localtell.app.saved.*
 import com.actionanand.localtell.app.dropbox.LibraryDropboxCard
 import com.actionanand.localtell.app.dropbox.BackupScreenSection
 import com.actionanand.localtell.app.dropbox.backupScreenSections
+import com.actionanand.localtell.app.dropbox.localTellDropboxPasswordPolicy
+import com.actionanand.localtell.app.dropbox.localTellWeakPasswordTerms
 
 @Composable
 internal fun BackupRestoreScreen(
@@ -72,6 +76,35 @@ internal fun BackupRestoreScreen(
             }
         }
         SnackbarHost(host, Modifier.align(Alignment.BottomCenter))
+    }
+    if (state.createBackupPassword || state.unlockBackupPassword) {
+        val creating = state.createBackupPassword
+        DropboxPasswordDialog(
+            title = stringResource(if (creating) R.string.manual_backup_set_password else R.string.manual_backup_unlock),
+            confirmPassword = creating,
+            oldPassword = false,
+            onDismiss = { if (creating) vm.dismissBackupPassword() else vm.dismissRestore() },
+            onSubmit = { old, password, confirmation ->
+                try {
+                    if (creating) vm.createBackup(password, confirmation) else vm.unlockBackup(password)
+                } finally {
+                    old.fill('\u0000')
+                    password.fill('\u0000')
+                    confirmation.fill('\u0000')
+                }
+            },
+            passwordPolicy = localTellDropboxPasswordPolicy,
+            weakPasswordTerms = localTellWeakPasswordTerms,
+            submitting = state.busy,
+            submissionError = state.restorePasswordError?.let { stringResource(it) },
+            label = { id ->
+                stringResource(when (id) {
+                    SyncR.string.ar_dropbox_password_setup_reason -> R.string.manual_backup_password_explanation
+                    SyncR.string.ar_dropbox_save -> if (creating) R.string.manual_backup_continue else R.string.manual_backup_open_preview
+                    else -> id
+                })
+            },
+        )
     }
     state.preparedBackup?.takeIf { state.chooseBackupDestination }?.let { prepared ->
         AlertDialog(onDismissRequest = vm::cancelBackup,

@@ -6,12 +6,33 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import com.actionanand.ar.dropboxsync.crypto.PasswordEnvelope
 import com.actionanand.localtell.app.backup.AppBackupCodec
 import com.actionanand.localtell.app.backup.AppBackupData
 
 /** The same boundary is used for local documents, cloud documents and external intents. */
 object BackupFileFormat {
     const val MIME_TYPE = "application/octet-stream"
+    internal const val MAX_STORED_BYTES = AppBackupCodec.MAX_BYTES + PasswordEnvelope.V1_OVERHEAD_BYTES
+
+    internal fun encrypt(data: AppBackupData, password: CharArray): ByteArray {
+        val plaintext = AppBackupCodec.encode(data).encodeToByteArray()
+        return try {
+            PasswordEnvelope.encrypt(plaintext, password, MAX_STORED_BYTES.toLong())
+        } finally {
+            plaintext.fill(0)
+        }
+    }
+
+    internal fun decrypt(name: String, ciphertext: ByteArray, password: CharArray): AppBackupData {
+        requireFilename(name)
+        val plaintext = PasswordEnvelope.decrypt(ciphertext, password, MAX_STORED_BYTES.toLong())
+        return try {
+            decode(name, plaintext)
+        } finally {
+            plaintext.fill(0)
+        }
+    }
 
     fun filename(now: ZonedDateTime = ZonedDateTime.now(), uniqueId: String = UUID.randomUUID().toString()): String {
         require(uniqueId.matches(Regex("[A-Za-z0-9-]{1,100}")))

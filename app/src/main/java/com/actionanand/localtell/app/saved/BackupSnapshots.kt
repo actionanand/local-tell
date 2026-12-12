@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
  * Publication is synchronous: ownership transfers only when publish returns successfully.
  */
 internal suspend fun <T> BackupSnapshots.prepareForPublication(
-    content: () -> String,
+    content: () -> ByteArray,
     build: (BackupSnapshot) -> T,
     publish: (T) -> Unit,
     ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -78,7 +78,7 @@ internal class BackupSnapshots(
 ) {
     init { require(directory.name == "saved-place-backups") }
 
-    fun prepare(content: String): BackupSnapshot {
+    fun prepare(content: ByteArray): BackupSnapshot {
         check(!Files.isSymbolicLink(directory.toPath()))
         check(directory.isDirectory || directory.mkdirs())
         cleanup()
@@ -89,7 +89,7 @@ internal class BackupSnapshots(
         try {
             created = file.createNewFile()
             check(created) // Never overwrite or delete another snapshot on collision.
-            file.writeText(content, Charsets.UTF_8)
+            file.writeBytes(content)
             check(file.setLastModified(now()))
             return BackupSnapshot(file).also { tracked[file.absolutePath] = it }
         } catch (failure: Exception) { if (created) delete(file); throw failure }

@@ -5,8 +5,13 @@ import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import com.actionanand.localtell.app.backup.AppBackupCodec
+import com.actionanand.ar.dropboxsync.crypto.PasswordEnvelope
 import com.actionanand.localtell.app.backup.AppBackupData
+
+internal sealed interface BackupDocument {
+    data class Plaintext(val data: AppBackupData) : BackupDocument
+    class Encrypted(val filename: String, val bytes: ByteArray) : BackupDocument
+}
 
 /** Stream boundary shared by local, remote-provider and external backups. Call on Dispatchers.IO.
  * Provider calls may block; cancellation is checked between calls and all opened streams close.
@@ -43,7 +48,7 @@ internal object BackupDocumentIO {
         BackupFileFormat.requireFilename(displayName())
     }
 
-    suspend fun read(displayName: () -> String?, openInput: () -> InputStream): AppBackupData {
+    suspend fun read(displayName: () -> String?, openInput: () -> InputStream): BackupDocument {
         currentCoroutineContext().ensureActive()
         val filename = displayName()
         BackupFileFormat.requireFilename(filename)
@@ -55,12 +60,17 @@ internal object BackupDocumentIO {
                 val count = input.read(buffer)
                 currentCoroutineContext().ensureActive()
                 if (count < 0) break
-                require(output.size() + count <= AppBackupCodec.MAX_BYTES)
+                require(output.size() + count <= BackupFileFormat.MAX_STORED_BYTES)
                 output.write(buffer, 0, count)
             }
             output.toByteArray()
         }
         currentCoroutineContext().ensureActive()
-        return BackupFileFormat.decode(filename, bytes)
+        if (PasswordEnvelope.recognizes(bytes)) return BackupDocument.Encrypted(requireNotNull(filename), bytes)
+        return try {
+            BackupDocument.Plaintext(BackupFileFormat.decode(filename, bytes))
+        } finally {
+            bytes.fill(0)
+        }
     }
 }

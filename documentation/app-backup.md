@@ -58,9 +58,16 @@ cell matching or location-code changes are involved.
 
 **More → Settings → Backup & Restore** owns the manual workflow and a separate
 `AppBackupViewModel`/`AppBackupRepository`. Saved Places only manages bookmarks.
-The screen shows both counts/limits, included datasets and an unencrypted-sensitive-
-data notice. Backup is allowed for either nonempty dataset; empty/empty explains
-there is nothing to back up. Restore remains available when empty.
+The screen shows both counts/limits, included datasets and a privacy notice.
+Backup is available when either dataset contains data. Restore remains available
+when both datasets are empty.
+
+Every new manual backup asks for a password and confirmation. Manual and Dropbox
+backup creation share the same policy: 8–18 Unicode code points, uppercase,
+lowercase, number and special character, with predictable passwords screened
+offline using LocalTell's configured terms. A manual backup password can differ
+from the Dropbox backup password. Keep it available for restore. Manual backup
+and restore work without signing in to Dropbox or having network access.
 
 Backup ready retains filename, privacy notice, Save locally, Share Backup and
 Cancel. Save locally uses CreateDocument; Share opens the existing read-only
@@ -73,7 +80,10 @@ VIEW/SEND opens this Settings destination, without briefly composing Home/Easy a
 starting acquisition. All routes use the same transient `content://` URI validator,
 provider `DISPLAY_NAME`, bounded read, decoder and combined preview. Missing grants,
 inaccessible providers, file paths/URLs, missing names or unsupported extensions
-fail safely. No persistent URI grant or new storage permission is requested.
+fail safely. Encrypted files ask for their original password before preview. The
+creation policy does not apply to restore. A wrong password allows retry. Valid
+older plaintext files using the same payload schema go straight to preview.
+No persistent URI grant or new storage permission is requested.
 
 The recommended folder for manually shared files is **AR Apps / LocalTell / Backups**. A receiving cloud app
 may let the user choose an existing folder, but generic sharing cannot create or
@@ -82,12 +92,17 @@ Provider availability differs; download the `.bklt` first if the cloud app canno
 return a readable document. Output success requires write, flush, close and final
 filename validation; a failed provider write may leave an incomplete destination.
 
-## New format only
+## File format and compatibility
 
 Every file remains `LocalTell-18-Oct-2026-08-30PM-<UUID>.bklt`. Actual names must
 have a `.bklt` extension regardless of MIME type. A `.json`, `.txt`, `.zip`, missing
 or path-like filename is rejected even if content is valid. Renaming invalid data
-to `.bklt` cannot bypass content validation. No user-visible JSON file is generated.
+to `.bklt` cannot bypass content validation.
+
+New backups wrap the existing UTF-8 JSON in the authenticated ARDS v1 password
+envelope from AR Dropbox Sync. LocalTell encrypts in memory before writing a
+snapshot, so the picker and Sharesheet receive ciphertext. No intermediate
+plaintext backup file is written.
 
 Envelope (JSON illustration; `payload` is an escaped JSON **string**):
 
@@ -117,7 +132,9 @@ No passwords, tokens, permissions, geographic packs, preferences or survey data
 are included. This is a complete **Saved Places + Journey** backup, not an image
 of all application storage.
 
-The common read/encode/decode ceiling is **20 MiB**, including escaped envelope.
+The plaintext encode/decode ceiling is **20 MiB**, including the escaped JSON
+envelope. An encrypted file can also use the additional bytes reported by
+`PasswordEnvelope.V1_OVERHEAD_BYTES`.
 Absolute record ceilings (200 bookmarks/1000 Journey entries), bounded strings
 (200 UTF-16 characters, IDs 100), finite numeric fields and strict UTF-8/JSON keep
 memory/size bounded. Strict parsing also caps JSON values at 40,000 (valid full
@@ -129,13 +146,13 @@ exercise this maximum-length escaping case and value floods.
 Strict parsing rejects duplicate keys, invalid Unicode, trailing junk, unsupported
 versions, bad types, metadata and checksum corruption. Unknown optional extra
 fields may be ignored within a supported version; incompatible schema changes
-need a new version. SHA-256 detects accidental corruption, not authenticity or
-encryption. Backups contain sensitive coordinates, history and cellular metadata;
-only save/share with trusted destinations.
+need a new version. The payload SHA-256 checks for accidental corruption. The
+ARDS envelope authenticates encrypted data before the payload is decoded.
+Backups contain sensitive coordinates, history and cellular metadata, so use
+trusted destinations.
 
-The previous `localtell-saved-places` schemas 1/2 are deliberately rejected. No
-legacy decode branch remains. Installed records are not deleted or rewritten
-because an exported format changed. Export again with the current application.
+The previous `localtell-saved-places` schemas 1/2 remain unsupported. Export
+those records again with the current application.
 
 ## Coordinated snapshot and merge
 
@@ -210,4 +227,21 @@ LocalTell keeps the .bklt schema, host adapter, attached SQLite transactions, ca
 
 ## Validation
 
-Feature CI verifies public Maven metadata, builds and lints the Android app, runs host unit and SQLite restore instrumentation tests, validates release/R8 packaging and uploads a debug APK. The library repository owns engine-level tests. Real Dropbox and signed upgrade checks remain necessary before production rollout.
+Validated on 13 December 2026 on `feature/dropbox-sync-1-2-0`, based on `a384c22`.
+The resolved `dropbox-sync-compose:1.2.0` AAR and `sync-crypto:1.2.0` JAR
+matched direct Maven Central downloads by SHA-256.
+
+| Check | Result |
+| --- | --- |
+| `testDebugUnitTest` | 307 passed, 1 skipped because Windows denied symlink creation. |
+| Python host suite | 53 passed, including the provider and SQLite transaction contracts. |
+| `lint` and `lintRelease` | Passed. Each variant reported 0 errors and 158 warnings. |
+| `assembleDebug`, `assembleRelease`, `assembleDebugAndroidTest` | Passed. The unsigned release ran R8 minification. |
+| Android instrumentation on API 26 | 13 passed. The encrypted manual restore test checked that failed authentication and preview leave both databases untouched and confirmation restores both datasets. |
+| `git diff --check` | Passed. |
+
+Regression coverage includes ciphertext-only snapshot publication, byte-for-byte
+provider writes, valid older plaintext, original passwords outside the creation
+policy, tampering and the stored-byte limit. Live document-provider and Sharesheet
+handoffs were outside this run. Live Dropbox and a representative signed upgrade
+remain production release checks.

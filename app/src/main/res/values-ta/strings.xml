@@ -289,7 +289,14 @@
     <string name="backup_title">காப்பு மற்றும் மீட்டெடுப்பு</string>
     <string name="backup_included">சேமித்த இடங்களையும் பயண வரலாற்றையும் ஒரே .bklt கோப்பில் காப்பெடுக்கவும்.</string>
     <string name="backup_counts">சேமித்த இடங்கள்: %1$d / %2$d\nபயணப் பதிவுகள்: %3$d / %4$d</string>
-    <string name="backup_privacy">காப்புகளில் இட ஆயத்தொலைவுகள், பயண வரலாறு மற்றும் செல்லுலார் விவரங்கள் உள்ளன. அவை மறையாக்கம் செய்யப்படவில்லை. நம்பகமான இடங்களில் மட்டுமே சேமித்துப் பகிரவும்.</string>
+    <string name="backup_privacy">காப்புகளில் இட ஆயத்தொலைவுகள், பயண வரலாறு மற்றும் செல்லுலார் விவரங்கள் உள்ளன. கைமுறையில் உருவாக்கும் புதிய காப்புகள் கடவுச்சொல்லால் பாதுகாக்கப்படுகின்றன. நம்பகமான இடங்களில் மட்டுமே சேமித்துப் பகிரவும்.</string>
+    <string name="manual_backup_set_password">கைமுறை காப்பிற்குக் கடவுச்சொல் அமை</string>
+    <string name="manual_backup_unlock">கைமுறை காப்பைத் திற</string>
+    <string name="manual_backup_password_explanation">இந்தக் காப்பைச் சேமிக்கும் அல்லது பகிரும் முன் குறியாக்க ஒரு கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="manual_backup_continue">தொடரவும்</string>
+    <string name="manual_backup_open_preview">மீட்டெடுப்பின் முன்னோட்டம்</string>
+    <string name="manual_backup_authentication_error">கடவுச்சொல் தவறானது அல்லது காப்பு மாற்றப்பட்டுள்ளது.</string>
+    <string name="manual_backup_unsupported">இந்தக் குறியாக்கப்பட்ட காப்பு வடிவம் ஆதரிக்கப்படவில்லை.</string>
     <string name="backup_empty">காப்பெடுக்கச் சேமித்த இடங்களோ பயண வரலாறோ இல்லை.</string>
     <string name="backup_error">இந்தச் செயலை முடிக்க முடியவில்லை. காலியிடத்தையும் கோப்பு அணுகலையும் சரிபார்த்து மீண்டும் முயலவும்.</string>
     <string name="backup_storage_mode">தற்போதைய தரவுத்தளச் சேமிப்பு முறையில் காப்பெடுத்தலும் மீட்டெடுத்தலும் கிடைக்கவில்லை. உங்கள் தரவு மாற்றப்படவில்லை.</string>

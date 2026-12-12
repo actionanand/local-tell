@@ -6,7 +6,10 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.actionanand.ar.dropboxsync.crypto.PasswordEnvelope
 import com.actionanand.localtell.app.R
+import com.actionanand.localtell.app.dropbox.localTellDropboxPasswordPolicy
+import com.actionanand.localtell.app.dropbox.localTellWeakPasswordTerms
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +29,9 @@ data class AppBackupUiState(
     val journeyCount: Int = 0,
     val preparedBackup: PreparedBackup? = null,
     val chooseBackupDestination: Boolean = false,
+    val createBackupPassword: Boolean = false,
+    val unlockBackupPassword: Boolean = false,
+    val restorePasswordError: Int? = null,
 )
 
 /** Shared app-data backup owner. Provider and SQLite work run on IO. */
@@ -37,6 +43,8 @@ class AppBackupViewModel(app: Application) : AndroidViewModel(app) {
     private val snapshotCleanup = CoroutineScope(Dispatchers.IO)
     private val mutableState = MutableStateFlow(AppBackupUiState())
     val state = mutableState.asStateFlow()
+    private var encryptedRestore: BackupDocument.Encrypted? = null
+    private var restoreRequest = 0L
 
     private val initialLoad = load()
     init {
@@ -77,21 +85,40 @@ class AppBackupViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun dismissRestore() { mutableState.value = mutableState.value.copy(restore = null, preview = null) }
+    fun dismissRestore() {
+        restoreRequest++
+        encryptedRestore = null
+        mutableState.value = mutableState.value.copy(
+            restore = null, preview = null, unlockBackupPassword = false, restorePasswordError = null,
+        )
+    }
 
     fun prepareBackup() {
+        if (mutableState.value.busy) return
         // Reuse an owned snapshot rather than orphaning it if a picker is still open.
         if (mutableState.value.preparedBackup != null) {
             mutableState.value = mutableState.value.copy(chooseBackupDestination = true)
             return
         }
-        operation {
+        mutableState.value = mutableState.value.copy(createBackupPassword = true)
+    }
+
+    fun dismissBackupPassword() {
+        mutableState.value = mutableState.value.copy(createBackupPassword = false)
+    }
+
+    fun createBackup(password: CharArray, confirmation: CharArray) {
+        if (!mutableState.value.createBackupPassword || mutableState.value.busy) return
+        if (!password.contentEquals(confirmation) ||
+            !localTellDropboxPasswordPolicy.validate(password, weakPasswordTerms = localTellWeakPasswordTerms).isValid) return
+        dismissBackupPassword()
+        passwordOperation(password, R.string.backup_error) { ownedPassword ->
             val data = repository.snapshot()
-            if (data.isEmpty) { feedback(R.string.backup_empty); return@operation }
+            if (data.isEmpty) { feedback(R.string.backup_empty); return@passwordOperation }
             // Initialize private storage on IO too; the helper owns the snapshot until publication.
             val snapshotStore = withContext(Dispatchers.IO) { snapshots }
             snapshotStore.prepareForPublication(
-                content = { AppBackupCodec.encode(data) },
+                content = { BackupFileFormat.encrypt(data, ownedPassword) },
                 build = { snapshot ->
                     val app = getApplication<Application>()
                     PreparedBackup(snapshot, androidx.core.content.FileProvider.getUriForFile(app, "${app.packageName}.backup-files", snapshot.file))
@@ -101,6 +128,13 @@ class AppBackupViewModel(app: Application) : AndroidViewModel(app) {
                 },
             )
         }
+    }
+
+    private fun passwordOperation(password: CharArray, error: Int, action: suspend (CharArray) -> Unit) {
+        val owned = password.copyOf()
+        val job = operation(error) { action(owned) }
+        if (job == null) owned.fill('\u0000')
+        else job.invokeOnCompletion { owned.fill('\u0000') }
     }
 
     fun destinationPickerStarted() { mutableState.value = mutableState.value.copy(chooseBackupDestination = false) }
@@ -166,21 +200,65 @@ class AppBackupViewModel(app: Application) : AndroidViewModel(app) {
 
     fun inspectBackup(uri: Uri) {
         dismissRestore() // A rejected/busy new request must not leave an old preview to confirm.
+        dismissBackupPassword()
+        val request = restoreRequest
         viewModelScope.launch {
             initialLoad?.join() // Incoming files can arrive before the first DB read completes.
+            if (request != restoreRequest) return@launch
             if (mutableState.value.busy) { feedback(R.string.saved_backup_busy); return@launch }
             operation(errorResource = R.string.saved_backup_invalid) {
-                val data = withContext(Dispatchers.IO) {
+                val document = withContext(Dispatchers.IO) {
                     val resolver = getApplication<Application>().contentResolver
                     BackupDocumentIO.read(
                         displayName = { resolver.backupDisplayName(uri) },
                         openInput = { requireNotNull(resolver.openInputStream(uri)) },
                     )
                 }
-                val preview = repository.preview(data)
-                mutableState.value = mutableState.value.copy(loaded = true, restore = data, preview = preview)
+                if (request != restoreRequest) return@operation
+                when (document) {
+                    is BackupDocument.Plaintext -> publishPreview(document.data, request)
+                    is BackupDocument.Encrypted -> {
+                        encryptedRestore = document
+                        mutableState.value = mutableState.value.copy(unlockBackupPassword = true)
+                    }
+                }
             }
         }
+    }
+
+    fun unlockBackup(password: CharArray) {
+        val document = encryptedRestore ?: return
+        if (mutableState.value.busy) return
+        val request = restoreRequest
+        mutableState.value = mutableState.value.copy(restorePasswordError = null)
+        passwordOperation(password, R.string.saved_backup_invalid) { ownedPassword ->
+            try {
+                val data = withContext(Dispatchers.IO) {
+                    BackupFileFormat.decrypt(document.filename, document.bytes, ownedPassword)
+                }
+                publishPreview(data, request)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (request != restoreRequest) return@passwordOperation
+                if (failure is PasswordEnvelope.Failure && failure.reason == PasswordEnvelope.Reason.AUTHENTICATION) {
+                    mutableState.value = mutableState.value.copy(restorePasswordError = R.string.manual_backup_authentication_error)
+                } else {
+                    dismissRestore()
+                    feedback(if (failure is PasswordEnvelope.Failure && failure.reason == PasswordEnvelope.Reason.UNSUPPORTED)
+                        R.string.manual_backup_unsupported else R.string.saved_backup_invalid)
+                }
+            }
+        }
+    }
+
+    private suspend fun publishPreview(data: AppBackupData, request: Long) {
+        val preview = repository.preview(data)
+        if (request != restoreRequest) return
+        encryptedRestore = null
+        mutableState.value = mutableState.value.copy(
+            loaded = true, restore = data, preview = preview, unlockBackupPassword = false, restorePasswordError = null,
+        )
     }
 
     fun documentUnavailable() { feedback(R.string.saved_error) }
