@@ -23,7 +23,8 @@ Local and optional Dropbox backup support is documented in [App backup](document
 LocalTell consumes the published Maven Central artifact:
 
 ```kotlin
-implementation("io.github.actionanand.ar:dropbox-sync-compose:1.1.0")
+implementation("io.github.actionanand.ar:dropbox-sync-compose:1.2.0")
+implementation("io.github.actionanand.ar:sync-crypto:1.2.0")
 ```
 
 - [Maven Central — artifact and version history](https://central.sonatype.com/artifact/io.github.actionanand.ar/dropbox-sync-compose)
@@ -44,18 +45,19 @@ AR Dropbox Sync is one project with four published library modules, not four ind
 
 An AAR can package Android resources, manifest entries and compiled JVM classes; a JAR packages JVM classes and ordinary resources, without Android resource or manifest merging. Neither is an installable APK.
 
-LocalTell uses the Compose module because its UI is built with Jetpack Compose. Gradle automatically resolves the Android, core and crypto modules as transitive dependencies. Developers building their own UI can instead select `dropbox-sync`.
+LocalTell uses the Compose module because its UI is built with Jetpack Compose. Gradle automatically resolves the Android, core and crypto modules as transitive dependencies. LocalTell explicitly declares `sync-crypto` from the same registry and version to access its encryption API for backup work. Gradle resolves a single copy. Developers building their own UI can instead select `dropbox-sync`. Manual file encryption is a separate upcoming app change; existing manual exports remain plaintext until that change is implemented.
 
 ```text
 LocalTell -> dropbox-sync-compose (AAR)
                  -> dropbox-sync (AAR)
                       -> sync-core (JAR)
                       -> sync-crypto (JAR)
+          -> sync-crypto (same JAR, direct API access)
 ```
 
 Maven Central indexes individual artifacts under `io.github.actionanand.ar`. JitPack displays the GitHub repository `ar-dropbox-sync` and uses the multi-module group `com.github.actionanand.ar-dropbox-sync`. Both publish the same four logical modules. See the [complete module coordinates and switching instructions](documentation/ar-dropbox-sync-feature-integration.md#module-architecture-and-distribution).
 
-JitPack is an alternative distribution channel for the library, not an additional LocalTell dependency. Check availability separately for each registry. To switch, comment out the Maven Central implementation in `app/build.gradle.kts` and uncomment the adjacent JitPack module implementation. The root settings already restrict JitPack to the library group, and feature CI checks the selected registry. Never enable both coordinates at once.
+JitPack is an alternative distribution channel for the library, not an additional LocalTell dependency. Check availability separately for each registry. To switch, comment out both Maven Central implementations in `app/build.gradle.kts` and uncomment both adjacent JitPack module implementations. The root settings already restrict JitPack to the library group, and feature CI checks the selected registry. Never mix the two registry groups.
 
 ## Android stack
 

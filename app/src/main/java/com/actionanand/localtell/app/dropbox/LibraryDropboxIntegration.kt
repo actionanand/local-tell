@@ -31,6 +31,7 @@ import com.actionanand.ar.dropboxsync.RestorePreview
 import com.actionanand.ar.dropboxsync.RestoreReport
 import com.actionanand.ar.dropboxsync.SyncError
 import com.actionanand.ar.dropboxsync.SyncException
+import com.actionanand.ar.dropboxsync.crypto.PasswordEnvelope
 import com.actionanand.ar.dropboxsync.compose.DropboxSyncPanel
 import com.actionanand.ar.dropboxsync.compose.R as SyncR
 import com.actionanand.localtell.app.AppLimits
@@ -134,7 +135,7 @@ internal object LibraryDropboxIntegration {
             backupFileExtension = "bklt",
             retentionCount = 3,
             // Apply the stored-file limit, including ARDS v1 overhead when password protection is enabled.
-            maxBackupBytes = AppBackupCodec.MAX_BYTES.toLong() + if (localTellDropboxProtection(debug, encryption)) LOCAL_TELL_V1_OVERHEAD else 0,
+            maxBackupBytes = AppBackupCodec.MAX_BYTES.toLong() + if (localTellDropboxProtection(debug, encryption)) PasswordEnvelope.V1_OVERHEAD_BYTES else 0,
             passwordProtectionEnabled = localTellDropboxProtection(debug, encryption),
             initialSchedule = BackupSchedule(frequency = BackupFrequency.OFF, time = LocalTime.of(2, 0)),
             storageNamespace = "localtell",

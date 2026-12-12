@@ -4,6 +4,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.actionanand.ar.dropboxsync.RetentionScope
 import com.actionanand.ar.dropboxsync.SyncError
 import com.actionanand.ar.dropboxsync.SyncResult
+import com.actionanand.ar.dropboxsync.crypto.PasswordEnvelope
 import com.actionanand.localtell.app.BuildConfig
 import com.actionanand.localtell.app.backup.AppBackupCodec
 import kotlinx.coroutines.runBlocking
@@ -19,7 +20,7 @@ class DropboxPreferencePolicyTest {
         val policy = sync.preferencePolicy
         val config = sync.config
         val encrypted = localTellDropboxProtection(BuildConfig.DEBUG, BuildConfig.DROPBOX_TEST_ENCRYPTION)
-        val maxBytes = AppBackupCodec.MAX_BYTES.toLong() + if (encrypted) LOCAL_TELL_V1_OVERHEAD else 0
+        val maxBytes = AppBackupCodec.MAX_BYTES.toLong() + if (encrypted) PasswordEnvelope.V1_OVERHEAD_BYTES else 0
         assertEquals(3, config.retentionCount)
         assertEquals(RetentionScope.MANAGED_DIRECTORY, config.retentionScope)
         assertEquals("bklt", config.backupFileExtension)

@@ -36,7 +36,6 @@ fun configuredLimit(key: String, maximum: Int): Int {
 }
 val configuredMaxSavedPlaces = configuredLimit("maxSavedPlaces", 200)
 val configuredMaxJourneyPoints = configuredLimit("maxJourneyPoints", 1000)
-val arDropboxSyncCandidate = providers.gradleProperty("arDropboxSyncMaven").isPresent
 val testDropboxEncryption = providers.gradleProperty("localtellDropboxTestEncryption").map(String::toBooleanStrict).orElse(false).get()
 val configuredDropboxAppKey = System.getenv("DROPBOX_APP_KEY")?.trim()
     ?.takeIf { it.matches(Regex("[A-Za-z0-9]+")) }
@@ -69,12 +68,6 @@ android {
         manifestPlaceholders["dropboxAppKey"] = configuredDropboxAppKey
     }
 
-    sourceSets.named("main") {
-        kotlin.directories += if (arDropboxSyncCandidate) "src/dropboxCandidate/kotlin" else "src/dropboxStable/kotlin"
-    }
-    if (arDropboxSyncCandidate) {
-        sourceSets.named("androidTest") { kotlin.directories += "src/dropboxCandidateAndroidTest/kotlin" }
-    }
 
     buildFeatures {
         compose = true
@@ -126,18 +119,13 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
-    // AR Dropbox Sync: choose exactly one distribution source.
+    // AR Dropbox Sync: choose one registry for both modules.
     // Maven Central (preferred).
-    // Switch the ordinary dependency and source set together after public 1.2.0 resolution is verified.
-    if (arDropboxSyncCandidate) {
-        // Local-only candidate; ordinary feature CI verifies the literal public coordinate below.
-        val candidateVersion = "1.2.0"
-        implementation("io.github.actionanand.ar:dropbox-sync-compose:$candidateVersion")
-    } else {
-        implementation("io.github.actionanand.ar:dropbox-sync-compose:1.1.0")
-    }
-    // JitPack (alternative; enable only after the release is verified there).
-    // implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.1.0")
+    implementation("io.github.actionanand.ar:dropbox-sync-compose:1.2.0")
+    implementation("io.github.actionanand.ar:sync-crypto:1.2.0")
+    // JitPack (alternative; switch both coordinates together).
+    // implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.2.0")
+    // implementation("com.github.actionanand.ar-dropbox-sync:sync-crypto:1.2.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
     val composeBom = platform(libs.androidx.compose.bom)

@@ -78,6 +78,11 @@ jobs:
             exit 1
           fi
           IFS=: read -r group artifact version <<< "${coordinates[0]}"
+          mapfile -t crypto_coordinates < <(sed -nE 's/^[[:space:]]*implementation\("((io\.github\.actionanand\.ar|com\.github\.actionanand\.ar-dropbox-sync):sync-crypto:[0-9]+\.[0-9]+\.[0-9]+)"\)[[:space:]]*$/\1/p' app/build.gradle.kts)
+          if [[ "${#crypto_coordinates[@]}" != 1 || "${crypto_coordinates[0]:-}" != "$group:sync-crypto:$version" ]]; then
+            echo "::error::Select the sync-crypto dependency from the same registry and version as dropbox-sync-compose"
+            exit 1
+          fi
           case "$group" in
             io.github.actionanand.ar) base="https://repo.maven.apache.org/maven2" ;;
             com.github.actionanand.ar-dropbox-sync) base="https://jitpack.io" ;;
@@ -113,7 +118,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Test LocalTell restore and Dropbox preference policies
+      - name: Test LocalTell restore and Dropbox password and preference policies
         uses: reactivecircus/android-emulator-runner@v2
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
@@ -122,8 +127,8 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.actionanand.localtell.app.dropbox.DropboxBackupStorageTest,com.actionanand.localtell.app.dropbox.DropboxPreferencePolicyTest
-            gradle :app:connectedDebugAndroidTest -PlocaltellDropboxTestEncryption=true -Pandroid.testInstrumentationRunnerArguments.class=com.actionanand.localtell.app.dropbox.DropboxPreferencePolicyTest
+            gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.actionanand.localtell.app.dropbox.DropboxBackupStorageTest,com.actionanand.localtell.app.dropbox.DropboxPreferencePolicyTest,com.actionanand.localtell.app.dropbox.DropboxPasswordPolicyTest
+            gradle :app:connectedDebugAndroidTest -PlocaltellDropboxTestEncryption=true -Pandroid.testInstrumentationRunnerArguments.class=com.actionanand.localtell.app.dropbox.DropboxPreferencePolicyTest,com.actionanand.localtell.app.dropbox.DropboxPasswordPolicyTest
 
       # Release outputs stay under app/build; no production signing or publishing.
       - name: Validate release compilation and R8

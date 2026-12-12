@@ -7,9 +7,9 @@ import com.actionanand.ar.dropboxsync.LegacyStorageMapping
 import com.actionanand.ar.dropboxsync.PasswordPolicy
 import com.actionanand.localtell.app.backup.AppBackupData
 
-internal const val LOCAL_TELL_V1_OVERHEAD = DropboxSync.ARDS_V1_OVERHEAD_BYTES
 internal fun localTellDropboxProtection(debug: Boolean, encryptedDebug: Boolean) = !debug || encryptedDebug
 
+/** Shared creation policy for Dropbox and future password-protected manual exports. */
 internal val localTellDropboxPasswordPolicy = PasswordPolicy(
     minimumLength = 8,
     maximumLength = 18,
@@ -19,6 +19,8 @@ internal val localTellDropboxPasswordPolicy = PasswordPolicy(
     requireSpecialCharacter = true,
     rejectWeakPasswords = true,
 )
+
+internal val localTellWeakPasswordTerms = setOf("LocalTell")
 
 internal fun initializeLocalTellDropbox(
     application: Application,
@@ -30,6 +32,6 @@ internal fun initializeLocalTellDropbox(
     config,
     adapter,
     localTellDropboxPasswordPolicy,
-    weakPasswordTerms = setOf(config.appName),
+    weakPasswordTerms = localTellWeakPasswordTerms,
     legacy = legacy,
 )

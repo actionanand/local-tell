@@ -25,7 +25,7 @@ val legacy = LegacyStorageMapping(
 )
 ```
 
-Pass `legacy` to `DropboxSync.initialize`. The migration verifies the legacy credential against Dropbox and uses the matching account hash for ownership, baseline fingerprint, last success time, frequency, weekday and calendar anchors. A fresh verified comparison rebuilds the remote baseline token. Old preferences remain available for rollback. Explicit disconnect writes a persistent marker to prevent reimporting retired credentials.
+Pass `legacy` to `DropboxSync.initializeWithPasswordPolicy`. The migration verifies the legacy credential against Dropbox and uses the matching account hash for ownership, baseline fingerprint, last success time, frequency, weekday and calendar anchors. A fresh verified comparison rebuilds the remote baseline token. Old preferences remain available for rollback. Explicit disconnect writes a persistent marker to prevent reimporting retired credentials.
 
 The former `localtell_dropbox_session` stores account, credential tag and generation. The library creates a fresh generation after verifying the provider account. Retire the old scheduler in the host before enabling the library. Keep a short-lived legacy WorkerFactory mapping or a no-op compatibility worker during rollout if old workers can still be instantiated by their persisted class names.
 
@@ -33,4 +33,4 @@ Legacy pending receipts use a different remote-state token. Resolve them in the 
 
 ## Public dependency integration
 
-Normal builds use Maven Central `io.github.actionanand.ar:dropbox-sync-compose:1.1.0`. The previous app-owned engine has been removed. Startup cancels the old unique work names, and the two original persisted worker class names remain as inert no-op compatibility workers, with R8 keep rules. No old worker accesses credentials, data or Dropbox. Migration preferences and Keystore aliases remain mapped, not deleted. A signed production upgrade remains a release gate. Debug unencrypted backups share the managed production folder; use a separate Dropbox test account for live testing.
+Normal builds use Maven Central `io.github.actionanand.ar:dropbox-sync-compose:1.2.0` and `io.github.actionanand.ar:sync-crypto:1.2.0`. The previous app-owned engine has been removed. Startup cancels the old unique work names, and the two original persisted worker class names remain as inert no-op compatibility workers, with R8 keep rules. No old worker accesses credentials, data or Dropbox. Migration preferences and Keystore aliases remain mapped, not deleted. A signed production upgrade remains a release gate. Production requires password protection and keeps the original managed directory. Existing plaintext cloud backups remain restorable; new writes pause until password setup or authentication succeeds. Existing encrypted files use their original password. Ordinary debug and opt-in encrypted debug use separate folders; use a separate Dropbox test account for live testing.
