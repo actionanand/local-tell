@@ -129,8 +129,13 @@ dependencies {
     // AR Dropbox Sync: choose exactly one distribution source.
     // Maven Central (preferred).
     // Switch the ordinary dependency and source set together after public 1.2.0 resolution is verified.
-    val arDropboxSyncVersion = if (arDropboxSyncCandidate) "1.2.0" else "1.1.0"
-    implementation("io.github.actionanand.ar:dropbox-sync-compose:$arDropboxSyncVersion")
+    if (arDropboxSyncCandidate) {
+        // Local-only candidate; ordinary feature CI verifies the literal public coordinate below.
+        val candidateVersion = "1.2.0"
+        implementation("io.github.actionanand.ar:dropbox-sync-compose:$candidateVersion")
+    } else {
+        implementation("io.github.actionanand.ar:dropbox-sync-compose:1.1.0")
+    }
     // JitPack (alternative; enable only after the release is verified there).
     // implementation("com.github.actionanand.ar-dropbox-sync:dropbox-sync-compose:1.1.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
