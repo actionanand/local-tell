@@ -104,6 +104,10 @@ class AppBackupTest {
         assertThrows(Exception::class.java) { AppBackupCodec.decode(" ".repeat(AppBackupCodec.MAX_BYTES + 1)) }
     }
 
+    @Test fun `backup codec has a 20 MiB safety ceiling`() {
+        assertEquals(20 * 1024 * 1024, AppBackupCodec.MAX_BYTES)
+    }
+
     @Test fun `maximum valid metadata fits documented byte bound`() {
         // Control/invalid Unicode is forbidden; these valid characters maximize JSON/UTF8 overhead.
         // JSON implementations can emit every separator as \u2028, then escape it

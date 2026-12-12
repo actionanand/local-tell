@@ -117,7 +117,7 @@ No passwords, tokens, permissions, geographic packs, preferences or survey data
 are included. This is a complete **Saved Places + Journey** backup, not an image
 of all application storage.
 
-The common read/encode/decode ceiling is **12 MiB**, including escaped envelope.
+The common read/encode/decode ceiling is **20 MiB**, including escaped envelope.
 Absolute record ceilings (200 bookmarks/1000 Journey entries), bounded strings
 (200 UTF-16 characters, IDs 100), finite numeric fields and strict UTF-8/JSON keep
 memory/size bounded. Strict parsing also caps JSON values at 40,000 (valid full

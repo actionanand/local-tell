@@ -108,7 +108,7 @@ Source: app/src/main/java/com/actionanand/localtell/app/dropbox/LibraryDropboxIn
 | retentionCount | 3 |
 | retentionEnabled | true, including debug |
 | retentionScope | MANAGED_DIRECTORY |
-| maxBackupBytes | AppBackupCodec.MAX_BYTES (12 MiB); encrypted test adds 57 bytes |
+| maxBackupBytes | AppBackupCodec.MAX_BYTES (20 MiB); encrypted test adds 57 bytes |
 | passwordProtectionEnabled | false for ordinary builds |
 | initialSchedule | OFF, 2:00 AM local, Sunday, connected network |
 | storageNamespace | localtell |

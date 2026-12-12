@@ -19,6 +19,9 @@ class DropboxPreferencePolicyTest {
         val policy = sync.preferencePolicy
         assertEquals(3, sync.config.retentionCount)
         assertEquals("bklt", sync.config.backupFileExtension)
+        assertEquals(20L * 1024 * 1024, AppBackupCodec.MAX_BYTES.toLong())
+        assertEquals(AppBackupCodec.MAX_BYTES.toLong() + if (BuildConfig.DEBUG && BuildConfig.DROPBOX_TEST_ENCRYPTION) 57L else 0L,
+            sync.config.maxBackupBytes)
         if (!BuildConfig.DROPBOX_TEST_ENCRYPTION) {
             assertFalse(policy.showSizeSettings)
             assertFalse(policy.showRetentionSettings)
